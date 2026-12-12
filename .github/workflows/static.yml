@@ -1,0 +1,31 @@
+name: Deploy isolated QA candidate
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  deploy:
+    if: github.repository == 'train890707-a11y/Infinite-castle-qa'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+      - name: Verify and unpack unchanged QA.1 runtime
+        run: |
+          echo '1ac33b121c8addfc22906460e436c8e6021e14f0288b7319af1482ce7fda57fb  qa1-static.zip' | sha256sum -c -
+          unzip -q qa1-static.zip -d site
+          test -f site/game/qa/index.html
+          test -f site/game/index.html
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - uses: actions/deploy-pages@v5
