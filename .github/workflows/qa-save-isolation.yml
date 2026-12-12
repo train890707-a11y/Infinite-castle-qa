@@ -1,0 +1,72 @@
+name: QA.1 browser save isolation
+on:
+  push:
+    paths: ['.github/workflows/qa-save-isolation.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  disposable-browser:
+    if: github.repository == 'train890707-a11y/Infinite-castle-qa'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          python -m pip install playwright==1.62.0
+          python -m playwright install --with-deps chromium
+      - name: Compare normal-mode main and backup before and after QA
+        run: |
+          python - <<'PY'
+          from playwright.sync_api import sync_playwright
+          site = 'https://train890707-a11y.github.io/Infinite-castle-qa/game/'
+          read_saves = '''async () => {
+            const req = r => new Promise((ok, no) => { r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
+            const db = await req(indexedDB.open('InfiniteCastleGame', 1));
+            const store = db.transaction('saves', 'readonly').objectStore('saves');
+            const keys = ['main', 'backup'];
+            const result = await Promise.all(keys.map(k => req(store.get(k))));
+            db.close();
+            return JSON.stringify(result);
+          }'''
+          with sync_playwright() as p:
+            browser = p.chromium.launch()
+            context = browser.new_context()
+            normal = context.new_page()
+            normal.goto(site + 'index.html?v=02270')
+            normal.get_by_text('完全放置', exact=True).click()
+            normal.wait_for_function('''async (read) => JSON.parse(await (new Function('return ' + read))()())[0]?.payload.mode === 'idle' ''', arg=read_saves)
+            normal.get_by_text('手動', exact=True).click()
+            normal.wait_for_function('''async (read) => {const [m,b] = JSON.parse(await (new Function('return ' + read))()()); return m?.payload.mode === 'manual' && b?.payload.mode === 'idle' && m.revision === b.revision + 1}''', arg=read_saves)
+            baseline = normal.evaluate(read_saves)
+            normal.close()
+            qa = context.new_page()
+            qa.goto(site + 'qa/index.html?v=02270qa1')
+            qa.locator('#slot12').wait_for()
+            qa.locator('#wave').fill('70')
+            qa.locator('#enemy').select_option('E001')
+            qa.locator('#gold').fill('12345')
+            qa.locator('#mp').fill('123')
+            qa.locator('#slot2').select_option('CHR025')
+            qa.locator('#save').click()
+            qa.get_by_text('QA 配置已保存', exact=True).wait_for()
+            qa.reload()
+            qa.wait_for_function("document.querySelector('#wave').value === '70' && document.querySelector('#slot2').value === 'CHR025'")
+            assert qa.evaluate(read_saves) == baseline, 'main or backup changed after QA save/reload'
+            qa.locator('#start').click()
+            qa.get_by_role('button', name='水晶能量釋放', exact=False).click()
+            qa.locator('#step').click()
+            qa.locator('#quit').click()
+            assert qa.evaluate(read_saves) == baseline, 'main or backup changed after QA combat/exit'
+            qa.locator('#reset').click()
+            qa.get_by_text('僅 QA 配置已重置', exact=True).wait_for()
+            qa.reload()
+            qa.locator('#slot12').wait_for()
+            assert qa.locator('#wave').input_value() == '30'
+            assert qa.locator('#gold').input_value() == '10000'
+            assert qa.evaluate(read_saves) == baseline, 'main or backup changed after QA reset/reload'
+            browser.close()
+            print('PASS: Real Chromium. Distinct generated main and backup remained byte-for-byte identical after all three checkpoints; QA reset restored defaults.')
+          PY
