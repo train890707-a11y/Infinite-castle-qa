@@ -1477,6 +1477,39 @@ jobs:
           assert 'V0.2.74' in (destination / 'game/qa/index.html').read_text()
           print('PASS: fixed ZIP SHA-256; 158/158 whitelist; all prior QA versions unchanged; both V0.2.74 entry versions')
           PY
+      - name: Verify and add immutable V0.2.75 runtime
+        run: |
+          set -eu
+          python3 - <<'PY'
+          import hashlib, pathlib, stat, zipfile
+          root = pathlib.Path('site')
+          destination = root / 'versions/v0.2.75'
+          archive = pathlib.Path('candidates/v0.2.75/candidate.zip')
+          assert hashlib.sha256(archive.read_bytes()).hexdigest() == '5e2ccfcb6034eb5967bb3a3ce6b8d4536388b6200ad2dd6b56921b1e531ebcbc'
+          expected = {}
+          for line in pathlib.Path('candidates/v0.2.75/sha256.txt').read_text().splitlines():
+              digest, path = line.split('  ', 1)
+              assert path not in expected and len(digest) == 64
+              expected[path] = digest
+          assert len(expected) == 161
+          original = {str(p.relative_to(root)): hashlib.sha256(p.read_bytes()).hexdigest() for p in root.rglob('*') if p.is_file()}
+          assert not destination.exists()
+          with zipfile.ZipFile(archive) as z:
+              assert len(z.infolist()) == 161 and set(z.namelist()) == set(expected)
+              assert z.testzip() is None
+              for entry in z.infolist():
+                  p = pathlib.PurePosixPath(entry.filename)
+                  assert not p.is_absolute() and '..' not in p.parts and '\\' not in entry.filename
+                  assert not entry.is_dir() and not stat.S_ISLNK(entry.external_attr >> 16)
+                  assert hashlib.sha256(z.read(entry)).hexdigest() == expected[entry.filename]
+              z.extractall(destination)
+          actual = {str(p.relative_to(destination)): hashlib.sha256(p.read_bytes()).hexdigest() for p in destination.rglob('*') if p.is_file()}
+          assert actual == expected
+          assert all(hashlib.sha256((root / p).read_bytes()).hexdigest() == h for p, h in original.items())
+          assert 'V0.2.75' in (destination / 'game/index.html').read_text()
+          assert 'V0.2.75' in (destination / 'game/qa/index.html').read_text()
+          print('PASS: fixed ZIP SHA-256; 161/161 whitelist; all prior QA versions unchanged; both V0.2.75 entry versions')
+          PY
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
