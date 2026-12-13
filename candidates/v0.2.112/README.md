@@ -1,0 +1,3 @@
+# V0.2.112 independent QA candidate
+
+Fixed ZIP SHA-256: `7d271483908b2a53d96f50d0c21444ba6545ea127f891c0f41705b7641b27266`
