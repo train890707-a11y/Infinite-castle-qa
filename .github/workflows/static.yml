@@ -2232,9 +2232,10 @@ jobs:
           actual = {str(p.relative_to(destination)): hashlib.sha256(p.read_bytes()).hexdigest() for p in destination.rglob('*') if p.is_file()}
           assert actual == expected
           assert all(hashlib.sha256((root / p).read_bytes()).hexdigest() == h for p, h in original.items())
-          assert 'V0.2.96-r1' in (destination / 'game/index.html').read_text()
-          assert 'V0.2.96-r1' in (destination / 'game/qa/index.html').read_text()
-          print('PASS: fixed ZIP SHA-256; 224/224 whitelist; all prior QA versions unchanged; both V0.2.96-r1 entry versions')
+          assert 'V0.2.96' in (destination / 'game/index.html').read_text()
+          assert 'V0.2.96' in (destination / 'game/qa/index.html').read_text()
+          assert 'V0.2.96-r1 IndexedDB' in (destination / 'game/qa/reset-idb.html').read_text()
+          print('PASS: fixed ZIP SHA-256; 224/224 whitelist; all prior QA versions unchanged; V0.2.96 entry and r1 IndexedDB QA versions')
           PY
       - uses: actions/upload-pages-artifact@v3
         with:
