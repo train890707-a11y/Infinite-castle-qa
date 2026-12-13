@@ -2420,7 +2420,7 @@ jobs:
           original = {str(p.relative_to(root)): hashlib.sha256(p.read_bytes()).hexdigest() for p in root.rglob('*') if p.is_file()}
           assert not destination.exists()
           with zipfile.ZipFile(archive) as z:
-              assert len(z.infolist()) == 240 and set(z.namelist()) == set(expected)
+              assert len(z.infolist()) == 243 and set(z.namelist()) == set(expected)
               assert z.testzip() is None
               for entry in z.infolist():
                   p = pathlib.PurePosixPath(entry.filename)
