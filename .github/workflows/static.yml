@@ -6269,6 +6269,96 @@ jobs:
               f.parent.mkdir(parents=True, exist_ok=True)
               f.write_bytes(data)
           PY
+      - name: Verify and add immutable V0.2.145 runtime
+        run: |
+          set -eu
+          python3 - <<'PY'
+          import hashlib, pathlib, stat, zipfile
+          root = pathlib.Path('site')
+          destination = root / 'versions/v0.2.145'
+          archive = pathlib.Path('candidates/v0.2.145/candidate.zip')
+          assert hashlib.sha256(archive.read_bytes()).hexdigest() == '74919f75074561e9e0e84465c00745bd81055a341b0afd56ac497a01a6007b33'
+          expected = {}
+          for line in pathlib.Path('candidates/v0.2.145/sha256.txt').read_text().splitlines():
+              digest, path = line.split('  ', 1)
+              assert path not in expected and len(digest) == 64
+              expected[path] = digest
+          assert len(expected) == 370
+          original = {str(p.relative_to(root)): hashlib.sha256(p.read_bytes()).hexdigest() for p in root.rglob('*') if p.is_file()}
+          assert not destination.exists()
+          with zipfile.ZipFile(archive) as z:
+              assert len(z.infolist()) == 370 and set(z.namelist()) == set(expected)
+              assert z.testzip() is None
+              for entry in z.infolist():
+                  p = pathlib.PurePosixPath(entry.filename)
+                  assert not p.is_absolute() and '..' not in p.parts and '\\' not in entry.filename
+                  assert not entry.is_dir() and not stat.S_ISLNK(entry.external_attr >> 16)
+                  assert hashlib.sha256(z.read(entry)).hexdigest() == expected[entry.filename]
+              z.extractall(destination)
+          actual = {str(p.relative_to(destination)): hashlib.sha256(p.read_bytes()).hexdigest() for p in destination.rglob('*') if p.is_file()}
+          assert actual == expected
+          assert all(hashlib.sha256((root / p).read_bytes()).hexdigest() == h for p, h in original.items())
+          assert 'V0.2.122' in (destination / 'game/index.html').read_text()
+          assert 'V0.2.123' in (destination / 'game/qa/index.html').read_text()
+          assert 'V0.2.123' in (destination / 'game/qa/equipment.html').read_text()
+          assert 'V0.2.124' in (destination / 'game/qa/attribute-growth-cache.html').read_text()
+          assert 'V0.2.125' in (destination / 'game/qa/target-search.html').read_text()
+          assert 'V0.2.126' in (destination / 'game/qa/debug-ring.html').read_text()
+          assert 'V0.2.127' in (destination / 'game/qa/debug-panel.html').read_text()
+          assert 'V0.2.128' in (destination / 'game/qa/effect-quality.html').read_text()
+          assert 'V0.2.129' in (destination / 'game/qa/damage-number-visibility.html').read_text()
+          assert 'V0.2.130' in (destination / 'game/qa/audio-settings.html').read_text()
+          assert 'V0.2.131' in (destination / 'game/qa/settings-panel.html').read_text()
+          assert 'V0.2.132' in (destination / 'game/qa/status-summary.html').read_text()
+          assert 'V0.2.133' in (destination / 'game/qa/battle-progress.html').read_text()
+          assert 'V0.2.134' in (destination / 'game/qa/battle-gold.html').read_text()
+          assert 'V0.2.135' in (destination / 'game/qa/battle-result-summary.html').read_text()
+          assert 'V0.2.136' in (destination / 'game/qa/deployment-slots.html').read_text()
+          assert 'V0.2.137' in (destination / 'game/qa/deployment-picker.html').read_text()
+          assert 'V0.2.138' in (destination / 'game/qa/deployment-flow.html').read_text()
+          assert 'V0.2.139' in (destination / 'game/qa/deployment-confirm.html').read_text()
+          assert 'V0.2.140' in (destination / 'game/qa/deployment-draft.html').read_text()
+          assert 'V0.2.141' in (destination / 'game/qa/deployment-draft-flow.html').read_text()
+          assert 'V0.2.142' in (destination / 'game/qa/deployment-committed-view.html').read_text()
+          assert 'V0.2.143' in (destination / 'game/qa/deployment-clear.html').read_text()
+          assert 'V0.2.144' in (destination / 'game/qa/deployment-clear-flow.html').read_text()
+          assert 'V0.2.145' in (destination / 'game/qa/deployment-slot-remove.html').read_text()
+          print('PASS: fixed ZIP SHA-256; 370/370 whitelist; all prior QA versions unchanged; player V122 and existing QA V123 unchanged; attribute cache QA V124 unchanged; target search QA V125 unchanged; debug ring QA V126 unchanged; debug panel QA V127 unchanged; effect quality QA V128 unchanged; damage display QA V129 unchanged; audio QA V130 unchanged; settings panel QA V131 unchanged; status summary QA V132 unchanged; battle progress QA V133 unchanged; clear QA V143 unchanged; clear flow QA V144')
+          PY
+      - name: Publish separate V0.2.145 native observers
+        run: |
+          set -eu
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib
+          old = Path('site/versions/v0.2.144')
+          new = Path('site/versions/v0.2.145')
+          sha = lambda b: hashlib.sha256(b).hexdigest()
+          identities = {
+              b'2a6c92b914277ec021e2f056d3462580c33fdd2c6de6b3f456a606d8e76d65f1': b'74919f75074561e9e0e84465c00745bd81055a341b0afd56ac497a01a6007b33',
+              b'5ee8cad4f6995ee55170a1123a8bfd15bca2d82f': b'56286c6ffbdbabfda56fcc0ddf358744167c3a77',
+          }
+          entries = {
+              'v115-observer/observer.html': ('3a01417638882add47e3d44adb1b4a6b7e95495e3bb2ac12a729c4a2cd43b747', '3a01417638882add47e3d44adb1b4a6b7e95495e3bb2ac12a729c4a2cd43b747'),
+              'v115-observer/observer.js': ('3217753c1bf089579034209dd1919a253db01b51ec802e4a182670aa9ae8b868', '042dd3316c5ec5b4107b5269f222fc9284f05f5fa959aab3b16ac01ce1f654f0'),
+              'v119-battle-observer/observer.html': ('99c4d1d660494137382866804d48c8db4e71f96d987091fcaa98f6ad65e46a57', '99c4d1d660494137382866804d48c8db4e71f96d987091fcaa98f6ad65e46a57'),
+              'v119-battle-observer/observer.js': ('c95060b08e2b166c699a3654dd3b2a11e5ad5ed67afeebda96e5d9b8ce126cfc', '16844fdcdd50803e4e622f730c17f4b26ca578b140a3b2fa8986d03f52b8c50a'),
+              'v123-battle-release-observer/observer.html': ('80c94cc646ff19b3e1098ccaa51af149087f1f72dd57064aebe816475cb3074e', '80c94cc646ff19b3e1098ccaa51af149087f1f72dd57064aebe816475cb3074e'),
+              'v123-battle-release-observer/observer.js': ('e4a07ed7d31ff553f0b19dc768cd4ece0617f82532448a73b4ecbf2aa7162383', '9d236c2bf7f26278438616dfdae047e53232675775dc0937458bc7044f3f48a2'),
+          }
+          for rel, (prior, target) in entries.items():
+              source = (old / rel).read_bytes()
+              assert sha(source) == prior and not (new / rel).exists()
+              data = source
+              if rel.endswith(".js"):
+                  for a, b in identities.items():
+                      assert data.count(a) == 1
+                      data = data.replace(a, b)
+              assert sha(data) == target
+              f = new / rel
+              f.parent.mkdir(parents=True, exist_ok=True)
+              f.write_bytes(data)
+          PY
       - name: Publish separate V0.2.144 capture diagnostic
         run: |
           python3 - <<'PY'
@@ -6280,6 +6370,19 @@ jobs:
           assert not dst.exists()
           payload = base64.b64decode('PCFkb2N0eXBlIGh0bWw+PG1ldGEgY2hhcnNldD0idXRmLTgiPjx0aXRsZT5WMTQ0IGluZGVwZW5kZW50IGNhcHR1cmUgZGlhZ25vc3RpYzwvdGl0bGU+CjxoMT5WMTQ0IGluZGVwZW5kZW50IGNhcHR1cmUgZGlhZ25vc3RpYzwvaDE+PHA+TG9jYWwgc3ludGhldGljIGZpeHR1cmUgb25seS4gVGhlIGJ1dHRvbiBkaXNwYXRjaGVzIHRlc3QgZXZlbnRzIGluc2lkZSB0aGUgdW5tb2RpZmllZCBjYW5kaWRhdGUncyBlZGl0b3IsIG5vdCBwbGF5ZXIgaW50ZXJhY3Rpb25zLjwvcD48YnV0dG9uIGlkPSJydW4iIHR5cGU9ImJ1dHRvbiIgZGlzYWJsZWQ+UnVuIHN5bnRoZXRpYyBjYXB0dXJlIHByb2JlPC9idXR0b24+PHByZSBpZD0icmVwb3J0IiByb2xlPSJzdGF0dXMiPkxvYWRpbmcgc3ludGhldGljIGZpeHR1cmU8L3ByZT4KPGlmcmFtZSBpZD0iY2FuZGlkYXRlIiB0aXRsZT0iVW5tb2RpZmllZCBWMTQ0IHN5bnRoZXRpYyBmaXh0dXJlIiBzcmM9Ii4uL2dhbWUvcWEvZGVwbG95bWVudC1jbGVhci1mbG93Lmh0bWw/dj0wMjE0NDAiPjwvaWZyYW1lPgo8c2NyaXB0Pgpjb25zdCBvdXQ9ZG9jdW1lbnQucXVlcnlTZWxlY3RvcignI3JlcG9ydCcpLCBmcmFtZT1kb2N1bWVudC5xdWVyeVNlbGVjdG9yKCcjY2FuZGlkYXRlJyksIHJ1bj1kb2N1bWVudC5xdWVyeVNlbGVjdG9yKCcjcnVuJyk7CmlmKCFsb2NhdGlvbi5wYXRobmFtZS50b0xvd2VyQ2FzZSgpLmluY2x1ZGVzKCcvaW5maW5pdGUtY2FzdGxlLXFhL3ZlcnNpb25zL3YwLjIuMTQ0L3YxNDQtY2FwdHVyZS1wcm9iZS8nKSkgdGhyb3cgRXJyb3IoJ1FBIGhvc3QvcGF0aCByZXF1aXJlZCcpOwpjb25zdCByZWFkeT0oKT0+ZnJhbWUuY29udGVudERvY3VtZW50Py5xdWVyeVNlbGVjdG9yKCcjZml4dHVyZS1hIC5iZWdpbicpOwpjb25zdCB0aW1lcj1zZXRJbnRlcnZhbCgoKT0+e2lmKHJlYWR5KCkpe2NsZWFySW50ZXJ2YWwodGltZXIpO3J1bi5kaXNhYmxlZD1mYWxzZTtvdXQudGV4dENvbnRlbnQ9J1JlYWR5J319LDUwKTsKcnVuLm9uY2xpY2s9KCk9PnsKIGNvbnN0IGRvYz1mcmFtZS5jb250ZW50RG9jdW1lbnQsdz1mcmFtZS5jb250ZW50V2luZG93LHNjb3BlPWRvYy5xdWVyeVNlbGVjdG9yKCcjZml4dHVyZS1hJyksIGU9c2NvcGUucXVlcnlTZWxlY3RvcignLmVkaXRvcicpLHE9cz0+c2NvcGUucXVlcnlTZWxlY3RvcihzKTsKIGNvbnN0IHNuYXA9KCk9Plsnc2xvdC1vdXRwdXQnLCdwaWNrZXItb3V0cHV0JywncmVjZWlwdCcsJ2NvbW1pdHRlZCcsJ2RyYWZ0JywnYXNzZXRzJywnc3VtbWFyeScsJ2RpYWdub3N0aWMnXS5tYXAocz0+cSgnLicrcykudGV4dENvbnRlbnQpOwogY29uc3Qgcm93cz1bXTtsZXQgaGl0cz0wOwogY29uc3Qgc3RyaWN0PSh2LG0pPT57aWYoIXYpdGhyb3cgRXJyb3IobSl9OwogY29uc3QgY2xpY2s9KHMpPT5xKHMpLmNsaWNrKCk7CiBjb25zdCBwcm9iZT0obmFtZSx0YXJnZXQpPT57Y29uc3QgYmVmb3JlPXNuYXAoKSxldnQ9bmV3IHcuTW91c2VFdmVudCgnY2xpY2snLHtidWJibGVzOnRydWUsY2FuY2VsYWJsZTp0cnVlfSk7Y29uc3QgcmV0dXJuZWQ9cSh0YXJnZXQpLmRpc3BhdGNoRXZlbnQoZXZ0KSxhZnRlcj1zbmFwKCk7Y29uc3Qgcm93PXtuYW1lLHRhcmdldCxyZXR1cm5lZCxkZWZhdWx0UHJldmVudGVkOmV2dC5kZWZhdWx0UHJldmVudGVkLHN0YXRlVW5jaGFuZ2VkOkpTT04uc3RyaW5naWZ5KGJlZm9yZSk9PT1KU09OLnN0cmluZ2lmeShhZnRlciksdGFyZ2V0SGl0czpoaXRzfTtzdHJpY3QoIXJldHVybmVkJiZldnQuZGVmYXVsdFByZXZlbnRlZCYmcm93LnN0YXRlVW5jaGFuZ2VkJiZoaXRzPT09MCxKU09OLnN0cmluZ2lmeShyb3cpKTtyb3dzLnB1c2gocm93KX07CiB0cnkgewogIGNsaWNrKCcuYmVnaW4nKTtjbGljaygnLnNsb3Q6bnRoLWNoaWxkKDIpJyk7Y2xpY2soJy50YWI6bnRoLWNoaWxkKDIpJyk7Y2xpY2soJy51bml0cyBidXR0b246Zmlyc3QtY2hpbGQnKTtjbGljaygnLmNvbmZpcm0nKTsKICBmb3IoY29uc3Qgc2VsIG9mIFsnLnNsb3Q6bnRoLWNoaWxkKDQpJywnLnRhYjpudGgtY2hpbGQoMSknLCcuY29uZmlybScsJy51bml0cyBidXR0b246Zmlyc3QtY2hpbGQnXSlxKHNlbCkuYWRkRXZlbnRMaXN0ZW5lcignY2xpY2snLCgpPT5oaXRzKyspOwogIGNsaWNrKCcuY2xlYXInKTtzdHJpY3QoZS5oaWRkZW4mJmUuaW5lcnQsJ2NsZWFyIHByb21wdCByZXF1aXJlcyBzdXNwZW5kZWQgZWRpdG9yJyk7CiAgZm9yKGNvbnN0IHMgb2YgWycuc2xvdDpudGgtY2hpbGQoNCknLCcudGFiOm50aC1jaGlsZCgxKScsJy5jb25maXJtJywnLnVuaXRzIGJ1dHRvbjpmaXJzdC1jaGlsZCddKXByb2JlKCdjbGVhci1wcm9tcHQnLHMpOwogIGNsaWNrKCcuY2FuY2VsLWNsZWFyJyk7Y2xpY2soJy5sZWF2ZScpO3N0cmljdChlLmhpZGRlbiYmZS5pbmVydCwnbGVhdmUgcHJvbXB0IHJlcXVpcmVzIHN1c3BlbmRlZCBlZGl0b3InKTsKICBmb3IoY29uc3QgcyBvZiBbJy5zbG90Om50aC1jaGlsZCg0KScsJy50YWI6bnRoLWNoaWxkKDEpJywnLmNvbmZpcm0nLCcudW5pdHMgYnV0dG9uOmZpcnN0LWNoaWxkJ10pcHJvYmUoJ2xlYXZlLXByb21wdCcscyk7CiAgY2xpY2soJy5rZWVwJyk7c3RyaWN0KCFlLmhpZGRlbiYmIWUuaW5lcnQsJ3Jlc3VtZWQgZWRpdG9yJyk7CiAgbGV0IGV2PW5ldyB3Lk1vdXNlRXZlbnQoJ2NsaWNrJyx7YnViYmxlczp0cnVlLGNhbmNlbGFibGU6dHJ1ZX0pOwogIHN0cmljdChxKCcuc2xvdDpudGgtY2hpbGQoNCknKS5kaXNwYXRjaEV2ZW50KGV2KSYmIWV2LmRlZmF1bHRQcmV2ZW50ZWQmJmhpdHM9PT0xLCdlZGl0aW5nIGNvbnRyb2wgZXZlbnQgc2hvdWxkIHJlYWNoIGl0cyB0YXJnZXQnKTsKICBzdHJpY3QoSlNPTi5wYXJzZShxKCcuc2xvdC1vdXRwdXQnKS50ZXh0Q29udGVudCkuc2VsZWN0ZWQ9PT0nUzQnLCdlZGl0aW5nIGNvbnRyb2wgY2hhbmdlZCBzZWxlY3Rpb24nKTsKICBvdXQudGV4dENvbnRlbnQ9SlNPTi5zdHJpbmdpZnkoe3N0YXR1czonUEFTUycscm93cyxwb3NpdGl2ZUNvbnRyb2w6dHJ1ZX0pOwogfSBjYXRjaChlcnIpIHtvdXQudGV4dENvbnRlbnQ9SlNPTi5zdHJpbmdpZnkoe3N0YXR1czonRkFJTCcsZXJyb3I6U3RyaW5nKGVycikscm93c30pO30KfTsKPC9zY3JpcHQ+Cg==', validate=True)
           assert hashlib.sha256(payload).hexdigest() == 'ab2afb177e3ecdbb88bac4b2e23ea284b4714d99f691cd20f69d8ebb7035cfc4'
+          dst.parent.mkdir()
+          dst.write_bytes(payload)
+          PY
+      - name: Publish separate V0.2.145 capture diagnostic
+        run: |
+          python3 - <<'PY'
+          import pathlib, base64, hashlib
+          q = pathlib.Path('site/versions/v0.2.145')
+          assert hashlib.sha256((q / 'game/qa/deployment-slot-remove.html').read_bytes()).hexdigest() == '7197d04aab6b5e6fb1aea93994d94c91367480b0ac2ce17e26f71a99b1aa77e2'
+          dst = q / 'v145-capture-probe/index.html'
+          assert not dst.exists()
+          payload = base64.b64decode('PCFkb2N0eXBlIGh0bWw+PG1ldGEgY2hhcnNldD0idXRmLTgiPjx0aXRsZT5WMTQ1IGluZGVwZW5kZW50IGNhcHR1cmUgZGlhZ25vc3RpYzwvdGl0bGU+CjxoMT5WMTQ1IGluZGVwZW5kZW50IGNhcHR1cmUgZGlhZ25vc3RpYzwvaDE+PHA+TG9jYWwgc3ludGhldGljIGZpeHR1cmUgb25seS4gVGhlIGJ1dHRvbiBkaXNwYXRjaGVzIHRlc3QgZXZlbnRzIGluc2lkZSB0aGUgdW5tb2RpZmllZCBjYW5kaWRhdGUncyBlZGl0b3IsIG5vdCBwbGF5ZXIgaW50ZXJhY3Rpb25zLjwvcD48YnV0dG9uIGlkPSJydW4iIHR5cGU9ImJ1dHRvbiIgZGlzYWJsZWQ+UnVuIHN5bnRoZXRpYyBjYXB0dXJlIHByb2JlPC9idXR0b24+PHByZSBpZD0icmVwb3J0IiByb2xlPSJzdGF0dXMiPkxvYWRpbmcgc3ludGhldGljIGZpeHR1cmU8L3ByZT4KPGlmcmFtZSBpZD0iY2FuZGlkYXRlIiB0aXRsZT0iVW5tb2RpZmllZCBWMTQ1IHN5bnRoZXRpYyBmaXh0dXJlIiBzcmM9Ii4uL2dhbWUvcWEvZGVwbG95bWVudC1zbG90LXJlbW92ZS5odG1sP3Y9MDIxNDUwIj48L2lmcmFtZT4KPHNjcmlwdD4KY29uc3Qgb3V0PWRvY3VtZW50LnF1ZXJ5U2VsZWN0b3IoJyNyZXBvcnQnKSwgZnJhbWU9ZG9jdW1lbnQucXVlcnlTZWxlY3RvcignI2NhbmRpZGF0ZScpLCBydW49ZG9jdW1lbnQucXVlcnlTZWxlY3RvcignI3J1bicpOwppZighbG9jYXRpb24ucGF0aG5hbWUudG9Mb3dlckNhc2UoKS5pbmNsdWRlcygnL2luZmluaXRlLWNhc3RsZS1xYS92ZXJzaW9ucy92MC4yLjE0NS92MTQ1LWNhcHR1cmUtcHJvYmUvJykpIHRocm93IEVycm9yKCdRQSBob3N0L3BhdGggcmVxdWlyZWQnKTsKY29uc3QgcmVhZHk9KCk9PmZyYW1lLmNvbnRlbnREb2N1bWVudD8ucXVlcnlTZWxlY3RvcignI2ZpeHR1cmUtYSAuYmVnaW4nKTsKY29uc3QgdGltZXI9c2V0SW50ZXJ2YWwoKCk9PntpZihyZWFkeSgpKXtjbGVhckludGVydmFsKHRpbWVyKTtydW4uZGlzYWJsZWQ9ZmFsc2U7b3V0LnRleHRDb250ZW50PSdSZWFkeSd9fSw1MCk7CnJ1bi5vbmNsaWNrPSgpPT57CiBjb25zdCBkb2M9ZnJhbWUuY29udGVudERvY3VtZW50LHc9ZnJhbWUuY29udGVudFdpbmRvdyxzY29wZT1kb2MucXVlcnlTZWxlY3RvcignI2ZpeHR1cmUtYScpLCBlPXNjb3BlLnF1ZXJ5U2VsZWN0b3IoJy5lZGl0b3InKSxxPXM9PnNjb3BlLnF1ZXJ5U2VsZWN0b3Iocyk7CiBjb25zdCBzbmFwPSgpPT5bJ3Nsb3Qtb3V0cHV0JywncGlja2VyLW91dHB1dCcsJ3JlY2VpcHQnLCdjb21taXR0ZWQnLCdkcmFmdCcsJ2Fzc2V0cycsJ3N1bW1hcnknLCdkaWFnbm9zdGljJywnb2NjdXBpZWQnXS5tYXAocz0+cSgnLicrcykudGV4dENvbnRlbnQpOwogY29uc3Qgcm93cz1bXTtsZXQgaGl0cz0wOwogY29uc3Qgc3RyaWN0PSh2LG0pPT57aWYoIXYpdGhyb3cgRXJyb3IobSl9OwogY29uc3QgY2xpY2s9KHMpPT5xKHMpLmNsaWNrKCk7CiBjb25zdCBwcm9iZT0obmFtZSx0YXJnZXQpPT57Y29uc3QgYmVmb3JlPXNuYXAoKSxldnQ9bmV3IHcuTW91c2VFdmVudCgnY2xpY2snLHtidWJibGVzOnRydWUsY2FuY2VsYWJsZTp0cnVlfSk7Y29uc3QgcmV0dXJuZWQ9cSh0YXJnZXQpLmRpc3BhdGNoRXZlbnQoZXZ0KSxhZnRlcj1zbmFwKCk7Y29uc3Qgcm93PXtuYW1lLHRhcmdldCxyZXR1cm5lZCxkZWZhdWx0UHJldmVudGVkOmV2dC5kZWZhdWx0UHJldmVudGVkLHN0YXRlVW5jaGFuZ2VkOkpTT04uc3RyaW5naWZ5KGJlZm9yZSk9PT1KU09OLnN0cmluZ2lmeShhZnRlciksdGFyZ2V0SGl0czpoaXRzfTtzdHJpY3QoIXJldHVybmVkJiZldnQuZGVmYXVsdFByZXZlbnRlZCYmcm93LnN0YXRlVW5jaGFuZ2VkJiZoaXRzPT09MCxKU09OLnN0cmluZ2lmeShyb3cpKTtyb3dzLnB1c2gocm93KX07CiB0cnkgewogIGNsaWNrKCcuYmVnaW4nKTtjbGljaygnLnNsb3Q6bnRoLWNoaWxkKDIpJyk7Y2xpY2soJy50YWI6bnRoLWNoaWxkKDIpJyk7Y2xpY2soJy51bml0cyBidXR0b246Zmlyc3QtY2hpbGQnKTtjbGljaygnLmNvbmZpcm0nKTsKICBmb3IoY29uc3Qgc2VsIG9mIFsnLnNsb3Q6bnRoLWNoaWxkKDQpJywnLnRhYjpudGgtY2hpbGQoMSknLCcuY29uZmlybScsJy51bml0cyBidXR0b246Zmlyc3QtY2hpbGQnLCcucmVtb3ZlJ10pcShzZWwpLmFkZEV2ZW50TGlzdGVuZXIoJ2NsaWNrJywoKT0+aGl0cysrKTsKICBjbGljaygnLmNsZWFyJyk7c3RyaWN0KGUuaGlkZGVuJiZlLmluZXJ0LCdjbGVhciBwcm9tcHQgcmVxdWlyZXMgc3VzcGVuZGVkIGVkaXRvcicpOwogIGZvcihjb25zdCBzIG9mIFsnLnNsb3Q6bnRoLWNoaWxkKDQpJywnLnRhYjpudGgtY2hpbGQoMSknLCcuY29uZmlybScsJy51bml0cyBidXR0b246Zmlyc3QtY2hpbGQnLCcucmVtb3ZlJ10pcHJvYmUoJ2NsZWFyLXByb21wdCcscyk7CiAgY2xpY2soJy5jYW5jZWwtY2xlYXInKTtjbGljaygnLmxlYXZlJyk7c3RyaWN0KGUuaGlkZGVuJiZlLmluZXJ0LCdsZWF2ZSBwcm9tcHQgcmVxdWlyZXMgc3VzcGVuZGVkIGVkaXRvcicpOwogIGZvcihjb25zdCBzIG9mIFsnLnNsb3Q6bnRoLWNoaWxkKDQpJywnLnRhYjpudGgtY2hpbGQoMSknLCcuY29uZmlybScsJy51bml0cyBidXR0b246Zmlyc3QtY2hpbGQnLCcucmVtb3ZlJ10pcHJvYmUoJ2xlYXZlLXByb21wdCcscyk7CiAgY2xpY2soJy5rZWVwJyk7c3RyaWN0KCFlLmhpZGRlbiYmIWUuaW5lcnQsJ3Jlc3VtZWQgZWRpdG9yJyk7CiAgbGV0IGV2PW5ldyB3Lk1vdXNlRXZlbnQoJ2NsaWNrJyx7YnViYmxlczp0cnVlLGNhbmNlbGFibGU6dHJ1ZX0pOwogIHN0cmljdChxKCcuc2xvdDpudGgtY2hpbGQoNCknKS5kaXNwYXRjaEV2ZW50KGV2KSYmIWV2LmRlZmF1bHRQcmV2ZW50ZWQmJmhpdHM9PT0xLCdlZGl0aW5nIGNvbnRyb2wgZXZlbnQgc2hvdWxkIHJlYWNoIGl0cyB0YXJnZXQnKTsKICBzdHJpY3QoSlNPTi5wYXJzZShxKCcuc2xvdC1vdXRwdXQnKS50ZXh0Q29udGVudCkuc2VsZWN0ZWQ9PT0nUzQnLCdlZGl0aW5nIGNvbnRyb2wgY2hhbmdlZCBzZWxlY3Rpb24nKTsKICBvdXQudGV4dENvbnRlbnQ9SlNPTi5zdHJpbmdpZnkoe3N0YXR1czonUEFTUycscm93cyxwb3NpdGl2ZUNvbnRyb2w6dHJ1ZX0pOwogfSBjYXRjaChlcnIpIHtvdXQudGV4dENvbnRlbnQ9SlNPTi5zdHJpbmdpZnkoe3N0YXR1czonRkFJTCcsZXJyb3I6U3RyaW5nKGVycikscm93c30pO30KfTsKPC9zY3JpcHQ+Cg==', validate=True)
+          assert hashlib.sha256(payload).hexdigest() == '591be18b57d45c997b1f2124813d9c4e31bd22435d5b174902df919c218babd2'
           dst.parent.mkdir()
           dst.write_bytes(payload)
           PY
