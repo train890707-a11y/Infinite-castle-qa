@@ -3150,13 +3150,13 @@ jobs:
           assert 'V0.2.117' in (destination / 'game/qa/index.html').read_text()
           print('PASS: fixed ZIP SHA-256; 289/289 whitelist; all prior QA versions unchanged; both V0.2.117 entry versions')
           PY
-      - name: Publish separate V0.2.115 native DOM QA observer
+      - name: Publish separate V0.2.117 native DOM regression observer
         run: |
           set -eu
-          mkdir -p site/versions/v0.2.115/v115-observer
-          base64 -d > site/versions/v0.2.115/v115-observer/observer.html <<'HARNESS'
+          mkdir -p site/versions/v0.2.117/v117-observer
+          base64 -d > site/versions/v0.2.117/v117-observer/observer.html <<'HARNESS'
           PCFkb2N0eXBlIGh0bWw+PGh0bWwgbGFuZz0iemgtSGFudCI+PG1ldGEgY2hhcnNldD0idXRmLTgi
-          Pjx0aXRsZT5WMTE1IOeNqOeri+WOn+eUnyBET00g6amX5pS2PC90aXRsZT48aDE+VjExNSDnjajn
+          Pjx0aXRsZT5WMTE3IOeNqOeri+WOn+eUnyBET00g6amX5pS2PC90aXRsZT48aDE+VjExNyDnjajn
           q4vljp/nlJ8gRE9NIOmpl+aUtjwvaDE+PHA+5Y+q6LyJ5YWl5ZCM5rqQ6ZqU6Zui5YCZ6YG4IGdh
           bWUvcWEvYmFnLXJvdy12aWV3Lmh0bWzvvJvkuI3oroDlr6vlrZjmqpTjgILoq4vli7/pg6jnvbLo
           h7PmraPlvI/nq5njgII8L3A+PGJ1dHRvbiBpZD0icnVuIj7ln7fooYzkuInovKo8L2J1dHRvbj48
@@ -3165,8 +3165,8 @@ jobs:
           ZnJhbWU+PHNjcmlwdCB0eXBlPSJtb2R1bGUiIHNyYz0ib2JzZXJ2ZXIuanMiPjwvc2NyaXB0Pjwv
           aHRtbD4K
           HARNESS
-          echo "3a01417638882add47e3d44adb1b4a6b7e95495e3bb2ac12a729c4a2cd43b747  site/versions/v0.2.115/v115-observer/observer.html" | sha256sum -c -
-          base64 -d > site/versions/v0.2.115/v115-observer/observer.js <<'HARNESS'
+          echo "1f83557bef5083f0c9486ef4685b011d293cd18cbe0f1102ce92e27ede00cddd  site/versions/v0.2.117/v117-observer/observer.html" | sha256sum -c -
+          base64 -d > site/versions/v0.2.117/v117-observer/observer.js <<'HARNESS'
           Y29uc3QgJD1pZD0+ZG9jdW1lbnQuZ2V0RWxlbWVudEJ5SWQoaWQpLCBmcmFtZT0kKCdzdWJqZWN0
           Jyk7CmNvbnN0IGFzc2VydD0ob2ssbXNnKT0+e2lmKCFvayl0aHJvdyBFcnJvcihtc2cpfTsKY29u
           c3Qgc2xlZXA9bXM9Pm5ldyBQcm9taXNlKHI9PnNldFRpbWVvdXQocixtcykpOwphc3luYyBmdW5j
@@ -3175,9 +3175,9 @@ jobs:
           b3cgRXJyb3IoJ3RpbWVvdXQ6ICcrbXNnKX0KY29uc3QgZXhwZWN0ZWQ9W1sncWEtMTk5OScsJ2xl
           dmVsJ10sWydxYS0xOTk5JywnbG9ja2VkJ10sWydxYS0xMDAwJywnbmFtZSddXS5tYXAoSlNPTi5z
           dHJpbmdpZnkpLnNvcnQoKTsKY29uc3QgcmVzdWx0PXtzY2hlbWE6MSxjYW5kaWRhdGVTSEEyNTY6
-          JzU1ZDQ4MzgxN2UxYWYxMWRiM2UzM2E5MzIyZmJmZWI1ZTRiZDY0YTFkNDc5ZDY4Njg0MDcwN2Q2
-          MmMxMGJmOGInLGNhbmRpZGF0ZVRyZWU6JzA2YWEyODkzMTQ4YzhkYzVkN2I4NDgxYmU0NzY4NjQy
-          MjE2YzlkODMnLHVybDpuZXcgVVJMKCcuLi9nYW1lL3FhL2JhZy1yb3ctdmlldy5odG1sP3Y9MDIx
+          JzE3ZGNjNTJmNzJkODU3MWMzMjAzZTFjOGQ1MzA4OTg1MzUxYTAwZDgwZDk0YTZmZDVlYWQzYTg2
+          MmNmMWMxM2EnLGNhbmRpZGF0ZVRyZWU6J2IyZGZjMjc0Njg0NWIwMzJjZWUzOTk4ZGJlOWNhMjAw
+          ODk0YmVjMDAnLHVybDpuZXcgVVJMKCcuLi9nYW1lL3FhL2JhZy1yb3ctdmlldy5odG1sP3Y9MDIx
           MTUwJyxsb2NhdGlvbi5ocmVmKS5ocmVmLHVzZXJBZ2VudDpuYXZpZ2F0b3IudXNlckFnZW50LHJv
           dW5kczpbXSxzdGF0dXM6J05PVF9SVU4nfTsKY29uc3Qgc2hvdz0oKT0+eyQoJ3Jlc3VsdCcpLnRl
           eHRDb250ZW50PUpTT04uc3RyaW5naWZ5KHJlc3VsdCxudWxsLDIpfTsKYXN5bmMgZnVuY3Rpb24g
@@ -3259,7 +3259,7 @@ jobs:
           cmluZyhlLnN0YWNrfHxlKX1maW5hbGx5e3Nob3coKTskKCdydW4nKS5kaXNhYmxlZD1mYWxzZX19
           O3Nob3coKTsK
           HARNESS
-          echo "68c79331280947cc50eba625ae5c4dc1dcee50ead7eab9632c9b222299c0f52e  site/versions/v0.2.115/v115-observer/observer.js" | sha256sum -c -
+          echo "3ac4b88eace1e4886fcdac1fe1eed5e6893d8e118c81a45d950f92da96868975  site/versions/v0.2.117/v117-observer/observer.js" | sha256sum -c -
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
