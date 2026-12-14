@@ -6501,6 +6501,116 @@ jobs:
               f.parent.mkdir(parents=True, exist_ok=True)
               f.write_bytes(data)
           PY
+      - name: Verify and add immutable V0.2.129 runtime
+        run: |
+          set -eu
+          python3 - <<'PY'
+          import hashlib, pathlib, stat, zipfile
+          root = pathlib.Path('site')
+          destination = root / 'versions/v0.2.129'
+          archive = pathlib.Path('candidates/v0.2.129/candidate.zip')
+          assert hashlib.sha256(archive.read_bytes()).hexdigest() == 'a86b27b5922b2f87c5b70f64fb9957045a7131f3145d8b14cc396cb8ea570c93'
+          expected = {}
+          for line in pathlib.Path('candidates/v0.2.129/sha256.txt').read_text().splitlines():
+              digest, path = line.split('  ', 1)
+              assert path not in expected and len(digest) == 64
+              expected[path] = digest
+          assert len(expected) == 322
+          original = {str(p.relative_to(root)): hashlib.sha256(p.read_bytes()).hexdigest() for p in root.rglob('*') if p.is_file()}
+          assert not destination.exists()
+          with zipfile.ZipFile(archive) as z:
+              assert len(z.infolist()) == 322 and set(z.namelist()) == set(expected)
+              assert z.testzip() is None
+              for entry in z.infolist():
+                  p = pathlib.PurePosixPath(entry.filename)
+                  assert not p.is_absolute() and '..' not in p.parts and '\\' not in entry.filename
+                  assert not entry.is_dir() and not stat.S_ISLNK(entry.external_attr >> 16)
+                  assert hashlib.sha256(z.read(entry)).hexdigest() == expected[entry.filename]
+              z.extractall(destination)
+          actual = {str(p.relative_to(destination)): hashlib.sha256(p.read_bytes()).hexdigest() for p in destination.rglob('*') if p.is_file()}
+          assert actual == expected
+          assert all(hashlib.sha256((root / p).read_bytes()).hexdigest() == h for p, h in original.items())
+          assert 'V0.2.122' in (destination / 'game/index.html').read_text()
+          assert 'V0.2.123' in (destination / 'game/qa/index.html').read_text()
+          assert 'V0.2.123' in (destination / 'game/qa/equipment.html').read_text()
+          assert 'V0.2.124' in (destination / 'game/qa/attribute-growth-cache.html').read_text()
+          assert 'V0.2.125' in (destination / 'game/qa/target-search.html').read_text()
+          assert 'V0.2.126' in (destination / 'game/qa/debug-ring.html').read_text()
+          assert 'V0.2.127' in (destination / 'game/qa/debug-panel.html').read_text()
+          assert 'V0.2.128' in (destination / 'game/qa/effect-quality.html').read_text()
+          assert 'V0.2.129' in (destination / 'game/qa/damage-number-visibility.html').read_text()
+          print('PASS: fixed ZIP SHA-256; 322/322 whitelist; all prior QA versions unchanged; player V122 and existing QA V123 unchanged; attribute cache QA V124 unchanged; target search QA V125 unchanged; debug ring QA V126 unchanged; debug panel QA V127 unchanged; effect quality QA V128 unchanged; new damage-number visibility QA V129')
+          PY
+      - name: Publish separate V0.2.129 native observers
+        run: |
+          set -eu
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib
+          old = Path('site/versions/v0.2.128')
+          new = Path('site/versions/v0.2.129')
+          sha = lambda b: hashlib.sha256(b).hexdigest()
+          identities = {
+              b'f855b4fce396971a9358ac634fae9d3e9148ba44d683f9ee43d1c2e5dc617797': b'a86b27b5922b2f87c5b70f64fb9957045a7131f3145d8b14cc396cb8ea570c93',
+              b'bc529712ca856108cb7bafa9ac95c32619ea829c': b'5d65f50484fd142ee6f57d54f42d2976b462ce92',
+          }
+          entries = {
+              'v115-observer/observer.html': ('3a01417638882add47e3d44adb1b4a6b7e95495e3bb2ac12a729c4a2cd43b747', '3a01417638882add47e3d44adb1b4a6b7e95495e3bb2ac12a729c4a2cd43b747'),
+              'v115-observer/observer.js': ('e4c9b5741ec207097f2a65f3acf50de262a91c93cca851431dcb336a2143cf01', 'c5cc6092e3b07f5a756dc8939ffa7e9016c22411b4fcbbe243a7cebd518262e9'),
+              'v119-battle-observer/observer.html': ('99c4d1d660494137382866804d48c8db4e71f96d987091fcaa98f6ad65e46a57', '99c4d1d660494137382866804d48c8db4e71f96d987091fcaa98f6ad65e46a57'),
+              'v119-battle-observer/observer.js': ('2d72aa83e3c30569b59ecbd09c4feca2c5bd854a8cf7ac028f63910522b78974', '9a27ff106eaa78016eda0591d9e836e1b56d214d358bd1d3f20fe2b323071bb9'),
+              'v123-battle-release-observer/observer.html': ('80c94cc646ff19b3e1098ccaa51af149087f1f72dd57064aebe816475cb3074e', '80c94cc646ff19b3e1098ccaa51af149087f1f72dd57064aebe816475cb3074e'),
+              'v123-battle-release-observer/observer.js': ('64b2ac0ecc7d4344415f340dacd6dcf7a7e65bf31ac5f4fc72115861e824edec', '4511f3f3ab650af291d3dbbed8c3e930c49a54ec431279206b70bc7e695f9407'),
+          }
+          for rel, (prior, target) in entries.items():
+              source = (old / rel).read_bytes()
+              assert sha(source) == prior and not (new / rel).exists()
+              data = source
+              if rel.endswith(".js"):
+                  for a, b in identities.items():
+                      assert data.count(a) == 1
+                      data = data.replace(a, b)
+              assert sha(data) == target
+              f = new / rel
+              f.parent.mkdir(parents=True, exist_ok=True)
+              f.write_bytes(data)
+          PY
+      - name: Publish V129 independent node identity observer
+        run: |
+          set -eu
+          base64 -d > site/versions/v0.2.129/node-identity.html <<'HARNESS'
+          PCFkb2N0eXBlIGh0bWw+PG1ldGEgY2hhcnNldD0idXRmLTgiPjx0aXRsZT5WMTI5IOeNqOeri+WC
+          t+Wus+evgOm7nuingOa4rDwvdGl0bGU+CjxoMT5WMTI5IOeNqOeri+WCt+Wus+evgOm7nuingOa4
+          rDwvaDE+CjxwPuatpOmggeWPquingOWvn+malOmbouermeWQjOa6kOWQiOaIkOa4rOWFt++8m+ir
+          i+ebtOaOpem7niBpZnJhbWUg5YWn55qE5Yu+6YG45qGG77yM5LiN55m86YCB56iL5byP5ZCI5oiQ
+          6bue5pOK44CC5LiN5o6l6Ke46YGK5oiy5oiW5a2Y5qqU44CCPC9wPgo8YnV0dG9uIGlkPSJjYXB0
+          dXJlIiBkaXNhYmxlZD7oqJjpjITljp/nr4Dpu548L2J1dHRvbj4KPGJ1dHRvbiBpZD0iaW5zcGVj
+          dCIgZGlzYWJsZWQ+5qC45bCN56+A6bue6IiH55yf5a+m5LqL5Lu2PC9idXR0b24+CjxwcmUgaWQ9
+          ImlkZW50aXR5Ij5OT1RfUlVOPC9wcmU+CjxpZnJhbWUgaWQ9InN1YmplY3QiIHRpdGxlPSJWMTI5
+          IOmalOmbouWOn+WAmemBuCIgc3JjPSIuL2dhbWUvcWEvZGFtYWdlLW51bWJlci12aXNpYmlsaXR5
+          Lmh0bWw/dj0wMjEyOTAiIHdpZHRoPSI4NTAiIGhlaWdodD0iNjAwIj48L2lmcmFtZT4KPHNjcmlw
+          dCB0eXBlPSJtb2R1bGUiPgpjb25zdCAkPWlkPT5kb2N1bWVudC5nZXRFbGVtZW50QnlJZChpZCks
+          IGZyYW1lPSQoJ3N1YmplY3QnKTsKY29uc3QgaWRzPVsnZGFtYWdlLWEnLCdkYW1hZ2UtYicsJ3dh
+          cm5pbmctYScsJ3dhcm5pbmctYicsJ3N0YXR1cy1hJywnc3RhdHVzLWInXTsKY29uc3Qgc2VsZWN0
+          PSgpPT5pZHMuZmxhdE1hcChpZD0+e2xldCBuPWZyYW1lLmNvbnRlbnREb2N1bWVudC5nZXRFbGVt
+          ZW50QnlJZChpZCk7cmV0dXJuIG4/W24sLi4ubi5xdWVyeVNlbGVjdG9yQWxsKCdzcGFuJyldOltd
+          fSk7CmxldCBiYXNlPW51bGwsIHRleHRzPVtdLCBjbGlja3M9W107CmZyYW1lLmFkZEV2ZW50TGlz
+          dGVuZXIoJ2xvYWQnLCgpPT57CiAgYmFzZT1udWxsOyBjbGlja3M9W107ICQoJ2lkZW50aXR5Jyku
+          dGV4dENvbnRlbnQ9J05PVF9SVU4nOyAkKCdjYXB0dXJlJykuZGlzYWJsZWQ9ZmFsc2U7ICQoJ2lu
+          c3BlY3QnKS5kaXNhYmxlZD10cnVlOwogIGZyYW1lLmNvbnRlbnREb2N1bWVudC5hZGRFdmVudExp
+          c3RlbmVyKCdjbGljaycsZT0+ewogICAgaWYoZS50YXJnZXQubWF0Y2hlcygnI3RvZ2dsZS1hLCN0
+          b2dnbGUtYicpKSBjbGlja3MucHVzaChbZS50YXJnZXQuaWQsZS5pc1RydXN0ZWRdKTsKICB9LHRy
+          dWUpOwp9KTsKJCgnY2FwdHVyZScpLm9uY2xpY2s9KCk9PntiYXNlPXNlbGVjdCgpO3RleHRzPWJh
+          c2UubWFwKG49Pm4udGV4dENvbnRlbnQpO2NsaWNrcz1bXTskKCdpbnNwZWN0JykuZGlzYWJsZWQ9
+          ZmFsc2U7JCgnaWRlbnRpdHknKS50ZXh0Q29udGVudD1KU09OLnN0cmluZ2lmeSh7Y291bnQ6YmFz
+          ZS5sZW5ndGh9KTt9OwokKCdpbnNwZWN0Jykub25jbGljaz0oKT0+ewogY29uc3Qgbm93PXNlbGVj
+          dCgpOwogJCgnaWRlbnRpdHknKS50ZXh0Q29udGVudD1KU09OLnN0cmluZ2lmeSh7Y291bnQ6bm93
+          Lmxlbmd0aCxzYW1lOm5vdy5sZW5ndGg9PT1iYXNlLmxlbmd0aCYmbm93LmV2ZXJ5KChuLGkpPT5u
+          PT09YmFzZVtpXSYmbi5pc0Nvbm5lY3RlZCksCiAgIHNhbWVUZXh0Om5vdy5sZW5ndGg9PT10ZXh0
+          cy5sZW5ndGgmJm5vdy5ldmVyeSgobixpKT0+bi50ZXh0Q29udGVudD09PXRleHRzW2ldKSxjbGlj
+          a3N9KTsKfTsKPC9zY3JpcHQ+Cg==
+          HARNESS
+          echo "4c9181b46fc96acbb094f8bdb65326d3d4888515e66ffb21cee0e255ec861905  site/versions/v0.2.129/node-identity.html" | sha256sum -c -
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
