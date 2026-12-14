@@ -3117,6 +3117,149 @@ jobs:
           O3Nob3coKTsK
           HARNESS
           echo "d89d3d6301ca216f5408d2d31c72e3bb98779faf0d398c4048048d440e79acd5  site/versions/v0.2.116/v116-observer/observer.js" | sha256sum -c -
+      - name: Verify and add immutable V0.2.117 runtime
+        run: |
+          set -eu
+          python3 - <<'PY'
+          import hashlib, pathlib, stat, zipfile
+          root = pathlib.Path('site')
+          destination = root / 'versions/v0.2.117'
+          archive = pathlib.Path('candidates/v0.2.117/candidate.zip')
+          assert hashlib.sha256(archive.read_bytes()).hexdigest() == '17dcc52f72d8571c3203e1c8d5308985351a00d80d94a6fd5ead3a862cf1c13a'
+          expected = {}
+          for line in pathlib.Path('candidates/v0.2.117/sha256.txt').read_text().splitlines():
+              digest, path = line.split('  ', 1)
+              assert path not in expected and len(digest) == 64
+              expected[path] = digest
+          assert len(expected) == 289
+          original = {str(p.relative_to(root)): hashlib.sha256(p.read_bytes()).hexdigest() for p in root.rglob('*') if p.is_file()}
+          assert not destination.exists()
+          with zipfile.ZipFile(archive) as z:
+              assert len(z.infolist()) == 289 and set(z.namelist()) == set(expected)
+              assert z.testzip() is None
+              for entry in z.infolist():
+                  p = pathlib.PurePosixPath(entry.filename)
+                  assert not p.is_absolute() and '..' not in p.parts and '\\' not in entry.filename
+                  assert not entry.is_dir() and not stat.S_ISLNK(entry.external_attr >> 16)
+                  assert hashlib.sha256(z.read(entry)).hexdigest() == expected[entry.filename]
+              z.extractall(destination)
+          actual = {str(p.relative_to(destination)): hashlib.sha256(p.read_bytes()).hexdigest() for p in destination.rglob('*') if p.is_file()}
+          assert actual == expected
+          assert all(hashlib.sha256((root / p).read_bytes()).hexdigest() == h for p, h in original.items())
+          assert 'V0.2.117' in (destination / 'game/index.html').read_text()
+          assert 'V0.2.117' in (destination / 'game/qa/index.html').read_text()
+          print('PASS: fixed ZIP SHA-256; 289/289 whitelist; all prior QA versions unchanged; both V0.2.117 entry versions')
+          PY
+      - name: Publish separate V0.2.115 native DOM QA observer
+        run: |
+          set -eu
+          mkdir -p site/versions/v0.2.115/v115-observer
+          base64 -d > site/versions/v0.2.115/v115-observer/observer.html <<'HARNESS'
+          PCFkb2N0eXBlIGh0bWw+PGh0bWwgbGFuZz0iemgtSGFudCI+PG1ldGEgY2hhcnNldD0idXRmLTgi
+          Pjx0aXRsZT5WMTE1IOeNqOeri+WOn+eUnyBET00g6amX5pS2PC90aXRsZT48aDE+VjExNSDnjajn
+          q4vljp/nlJ8gRE9NIOmpl+aUtjwvaDE+PHA+5Y+q6LyJ5YWl5ZCM5rqQ6ZqU6Zui5YCZ6YG4IGdh
+          bWUvcWEvYmFnLXJvdy12aWV3Lmh0bWzvvJvkuI3oroDlr6vlrZjmqpTjgILoq4vli7/pg6jnvbLo
+          h7PmraPlvI/nq5njgII8L3A+PGJ1dHRvbiBpZD0icnVuIj7ln7fooYzkuInovKo8L2J1dHRvbj48
+          cHJlIGlkPSJyZXN1bHQiPuWwmuacquWft+ihjDwvcHJlPjxpZnJhbWUgaWQ9InN1YmplY3QiIHN0
+          eWxlPSJ3aWR0aDoxMDAlO2hlaWdodDozMDBweCIgdGl0bGU9IuWOn+Wni+WAmemBuCBRQSI+PC9p
+          ZnJhbWU+PHNjcmlwdCB0eXBlPSJtb2R1bGUiIHNyYz0ib2JzZXJ2ZXIuanMiPjwvc2NyaXB0Pjwv
+          aHRtbD4K
+          HARNESS
+          echo "3a01417638882add47e3d44adb1b4a6b7e95495e3bb2ac12a729c4a2cd43b747  site/versions/v0.2.115/v115-observer/observer.html" | sha256sum -c -
+          base64 -d > site/versions/v0.2.115/v115-observer/observer.js <<'HARNESS'
+          Y29uc3QgJD1pZD0+ZG9jdW1lbnQuZ2V0RWxlbWVudEJ5SWQoaWQpLCBmcmFtZT0kKCdzdWJqZWN0
+          Jyk7CmNvbnN0IGFzc2VydD0ob2ssbXNnKT0+e2lmKCFvayl0aHJvdyBFcnJvcihtc2cpfTsKY29u
+          c3Qgc2xlZXA9bXM9Pm5ldyBQcm9taXNlKHI9PnNldFRpbWVvdXQocixtcykpOwphc3luYyBmdW5j
+          dGlvbiB1bnRpbChmLG1zZyl7Y29uc3QgZW5kPXBlcmZvcm1hbmNlLm5vdygpKzMwMDAwO3doaWxl
+          KHBlcmZvcm1hbmNlLm5vdygpPGVuZCl7aWYoZigpKXJldHVybjthd2FpdCBzbGVlcCgzMCl9dGhy
+          b3cgRXJyb3IoJ3RpbWVvdXQ6ICcrbXNnKX0KY29uc3QgZXhwZWN0ZWQ9W1sncWEtMTk5OScsJ2xl
+          dmVsJ10sWydxYS0xOTk5JywnbG9ja2VkJ10sWydxYS0xMDAwJywnbmFtZSddXS5tYXAoSlNPTi5z
+          dHJpbmdpZnkpLnNvcnQoKTsKY29uc3QgcmVzdWx0PXtzY2hlbWE6MSxjYW5kaWRhdGVTSEEyNTY6
+          JzU1ZDQ4MzgxN2UxYWYxMWRiM2UzM2E5MzIyZmJmZWI1ZTRiZDY0YTFkNDc5ZDY4Njg0MDcwN2Q2
+          MmMxMGJmOGInLGNhbmRpZGF0ZVRyZWU6JzA2YWEyODkzMTQ4YzhkYzVkN2I4NDgxYmU0NzY4NjQy
+          MjE2YzlkODMnLHVybDpuZXcgVVJMKCcuLi9nYW1lL3FhL2JhZy1yb3ctdmlldy5odG1sP3Y9MDIx
+          MTUwJyxsb2NhdGlvbi5ocmVmKS5ocmVmLHVzZXJBZ2VudDpuYXZpZ2F0b3IudXNlckFnZW50LHJv
+          dW5kczpbXSxzdGF0dXM6J05PVF9SVU4nfTsKY29uc3Qgc2hvdz0oKT0+eyQoJ3Jlc3VsdCcpLnRl
+          eHRDb250ZW50PUpTT04uc3RyaW5naWZ5KHJlc3VsdCxudWxsLDIpfTsKYXN5bmMgZnVuY3Rpb24g
+          bG9hZCgpe2F3YWl0IG5ldyBQcm9taXNlKChyZXNvbHZlLHJlamVjdCk9Pntjb25zdCB0aW1lcj1z
+          ZXRUaW1lb3V0KCgpPT5yZWplY3QoRXJyb3IoJ2lmcmFtZSBsb2FkIHRpbWVvdXQnKSksMzAwMDAp
+          O2ZyYW1lLm9ubG9hZD0oKT0+e2NsZWFyVGltZW91dCh0aW1lcik7cmVzb2x2ZSgpfTtmcmFtZS5z
+          cmM9cmVzdWx0LnVybH0pO2NvbnN0IGQ9ZnJhbWUuY29udGVudERvY3VtZW50O2Fzc2VydChkJiZk
+          LnF1ZXJ5U2VsZWN0b3IoJyNzdGFydCcpLCdjYW5kaWRhdGUgZnJhbWUgdW5hdmFpbGFibGUnKTth
+          d2FpdCB1bnRpbCgoKT0+IWQucXVlcnlTZWxlY3RvcignI3N0YXJ0JykuZGlzYWJsZWQsJ2NhbmRp
+          ZGF0ZSByZWFkeScpO2Fzc2VydChkLnF1ZXJ5U2VsZWN0b3IoJyNyb3dzJykuY2hpbGRyZW4ubGVu
+          Z3RoPT09MCYmZC5xdWVyeVNlbGVjdG9yKCcjc3RhdHMnKS50ZXh0Q29udGVudD09PScnJiZbJ3Zh
+          cmlhbnQnLCdzYW1lJywncmVzdG9yZSddLmV2ZXJ5KGlkPT5kLmdldEVsZW1lbnRCeUlkKGlkKS5k
+          aXNhYmxlZCksJ2luaXRpYWwgc3RhdGUnKTtyZXR1cm4gZH0KYXN5bmMgZnVuY3Rpb24gcm91bmQo
+          bil7Y29uc3QgZD1hd2FpdCBsb2FkKCksdz1mcmFtZS5jb250ZW50V2luZG93LHJvb3Q9ZC5nZXRF
+          bGVtZW50QnlJZCgncm93cycpLHN0YXRlPSgpPT57dHJ5e3JldHVybiBKU09OLnBhcnNlKGQuZ2V0
+          RWxlbWVudEJ5SWQoJ3N0YXRzJykudGV4dENvbnRlbnQpfWNhdGNoe3JldHVybiBudWxsfX07YXNz
+          ZXJ0KHR5cGVvZiB3Lk11dGF0aW9uT2JzZXJ2ZXI9PT0nZnVuY3Rpb24nLCduYXRpdmUgb2JzZXJ2
+          ZXIgbWlzc2luZycpO2NvbnN0IGJhdGNoPVtdO2NvbnN0IGI9bmV3IHcuTXV0YXRpb25PYnNlcnZl
+          cihycz0+YmF0Y2gucHVzaCguLi5ycykpO2Iub2JzZXJ2ZShyb290LHtjaGlsZExpc3Q6dHJ1ZX0p
+          O2QuZ2V0RWxlbWVudEJ5SWQoJ3N0YXJ0JykuY2xpY2soKTthd2FpdCB1bnRpbCgoKT0+c3RhdGUo
+          KT8ucGhhc2U9PT0nYmF0Y2gnJiYhc3RhdGUoKS5hY3RpdmUmJnN0YXRlKCkucmVuZGVyZWQ9PT0y
+          MDAwLCcyMDAwIHJvd3MnKTthd2FpdCBzbGVlcCg1MCk7YmF0Y2gucHVzaCguLi5iLnRha2VSZWNv
+          cmRzKCkpO2IuZGlzY29ubmVjdCgpO2NvbnN0IHNpemVzPWJhdGNoLmZpbHRlcihyPT5yLmFkZGVk
+          Tm9kZXMubGVuZ3RoKS5tYXAocj0+ci5hZGRlZE5vZGVzLmxlbmd0aCk7YXNzZXJ0KHNpemVzLmxl
+          bmd0aD09PTQwJiZzaXplcy5ldmVyeSh4PT54PT09NTApLCdiYXRjaCBzaXplcycpO2NvbnN0IHJv
+          d3M9Wy4uLnJvb3QuY2hpbGRyZW5dLHNwYW5zPXJvd3MubWFwKHI9PlsuLi5yLnF1ZXJ5U2VsZWN0
+          b3JBbGwoJ3NwYW4nKV0pO2Fzc2VydChyb3dzLmxlbmd0aD09PTIwMDAmJnJvd3MuZXZlcnkoKHIs
+          aSk9PnIudGFnTmFtZT09PSdMSScmJnIuZGF0YXNldC5pdGVtSWQ9PT0ncWEtJysoMTk5OS1pKSYm
+          c3BhbnNbaV0ubGVuZ3RoPT09MyksJ3JvdyBJRHMgLyBzcGFuIGNvdW50cycpO2NvbnN0IGJhc2Vs
+          aW5lPXNwYW5zLmZsYXQoKS5tYXAocz0+cy50ZXh0Q29udGVudCk7Y29uc3QgcmVjb3Jkcz1bXTtj
+          b25zdCBvYnNlcnZlcj1uZXcgdy5NdXRhdGlvbk9ic2VydmVyKHJzPT5yZWNvcmRzLnB1c2goLi4u
+          cnMpKTtvYnNlcnZlci5vYnNlcnZlKHJvb3Qse3N1YnRyZWU6dHJ1ZSxjaGlsZExpc3Q6dHJ1ZSxj
+          aGFyYWN0ZXJEYXRhOnRydWUsYXR0cmlidXRlczp0cnVlLGNoYXJhY3RlckRhdGFPbGRWYWx1ZTp0
+          cnVlLGF0dHJpYnV0ZU9sZFZhbHVlOnRydWV9KTtjb25zdCByZXBvcnQ9e3JvdW5kOm4sYmF0Y2hT
+          aXplczpzaXplcyxyb3dzOjIwMDAsc3BhbnM6NjAwMCxzdGVwczpbXX07cmVzdWx0LnJvdW5kcy5w
+          dXNoKHJlcG9ydCk7CnRyeXtmb3IoY29uc3QgW2J1dHRvbixwcm9qZWN0aW9uLGNvdW50XSBvZiBb
+          Wyd2YXJpYW50JywndmFyaWFudCcsM10sWydzYW1lJywndmFyaWFudCcsMF0sWydyZXN0b3JlJywn
+          YmFzZScsM10sWydzYW1lJywnYmFzZScsMF1dKXtkLmdldEVsZW1lbnRCeUlkKGJ1dHRvbikuY2xp
+          Y2soKTthd2FpdCBzbGVlcCgxMDApO3JlY29yZHMucHVzaCguLi5vYnNlcnZlci50YWtlUmVjb3Jk
+          cygpKTtjb25zdCBhY3R1YWxSb3dzPVsuLi5yb290LmNoaWxkcmVuXSxhY3R1YWxTcGFucz1hY3R1
+          YWxSb3dzLm1hcChyPT5bLi4uci5xdWVyeVNlbGVjdG9yQWxsKCdzcGFuJyldKTtjb25zdCByb3dT
+          YW1lPWFjdHVhbFJvd3MuZmlsdGVyKChyLGkpPT5yPT09cm93c1tpXSkubGVuZ3RoLHNwYW5TYW1l
+          PWFjdHVhbFNwYW5zLnJlZHVjZSgoc3VtLHNzLGkpPT5zdW0rc3MuZmlsdGVyKChzLGopPT5zPT09
+          c3BhbnNbaV0/LltqXSkubGVuZ3RoLDApO2NvbnN0IG11dGF0aW9ucz1yZWNvcmRzLnNwbGljZSgw
+          KS5tYXAocj0+e2NvbnN0IGU9ci50YXJnZXQubm9kZVR5cGU9PT0xP3IudGFyZ2V0OnIudGFyZ2V0
+          LnBhcmVudEVsZW1lbnQ7cmV0dXJuIHtpZDplPy5jbG9zZXN0KCdsaScpPy5kYXRhc2V0Lml0ZW1J
+          ZD8/bnVsbCxmaWVsZDplPy5kYXRhc2V0LmZpZWxkPz9udWxsLHR5cGU6ci50eXBlLGFkZGVkOnIu
+          YWRkZWROb2Rlcy5sZW5ndGgscmVtb3ZlZDpyLnJlbW92ZWROb2Rlcy5sZW5ndGgsYXR0cmlidXRl
+          OnIuYXR0cmlidXRlTmFtZSxvbGRWYWx1ZTpyLm9sZFZhbHVlfX0pO2NvbnN0IHZhbHVlcz1hY3R1
+          YWxTcGFucy5mbGF0KCkubWFwKHM9PnMudGV4dENvbnRlbnQpLGRpZmY9dmFsdWVzLmZsYXRNYXAo
+          KHYsaSk9PnY9PT1iYXNlbGluZVtpXT9bXTpbe2lkOnJvd3NbTWF0aC5mbG9vcihpLzMpXS5kYXRh
+          c2V0Lml0ZW1JZCxmaWVsZDpzcGFuc1tNYXRoLmZsb29yKGkvMyldW2klM10uZGF0YXNldC5maWVs
+          ZCx2YWx1ZTp2fV0pO2NvbnN0IHN0ZXA9e2J1dHRvbixwcm9qZWN0aW9uLHN0YXRlOnN0YXRlKCks
+          cm93U2FtZSxzcGFuU2FtZSxtdXRhdGlvbkNvdW50Om11dGF0aW9ucy5sZW5ndGgsbXV0YXRpb25z
+          LGRpZmZGcm9tQmFzZWxpbmU6ZGlmZn07cmVwb3J0LnN0ZXBzLnB1c2goc3RlcCk7c2hvdygpO2Fz
+          c2VydChyb3dTYW1lPT09MjAwMCYmc3BhblNhbWU9PT02MDAwJiZhY3R1YWxSb3dzLmxlbmd0aD09
+          PTIwMDAmJmFjdHVhbFNwYW5zLmZsYXQoKS5sZW5ndGg9PT02MDAwLCdpZGVudGl0eScpO2Fzc2Vy
+          dChzdGF0ZSgpPy5wcm9qZWN0aW9uPT09cHJvamVjdGlvbiYmc3RhdGUoKS5jaGFuZ2VkUm93cz09
+          PShjb3VudD8yOjApJiZzdGF0ZSgpLmNoYW5nZWRGaWVsZHM9PT1jb3VudCwncmVwb3J0ZWQgc3Rh
+          dHMnKTthc3NlcnQobXV0YXRpb25zLmxlbmd0aD09PWNvdW50LCdtdXRhdGlvbiBjb3VudCcpO2Fz
+          c2VydChjb3VudD09PTB8fEpTT04uc3RyaW5naWZ5KG11dGF0aW9ucy5tYXAobT0+SlNPTi5zdHJp
+          bmdpZnkoW20uaWQsbS5maWVsZF0pKS5zb3J0KCkpPT09SlNPTi5zdHJpbmdpZnkoZXhwZWN0ZWQp
+          LCdtdXRhdGlvbiB0YXJnZXRzJyk7YXNzZXJ0KHByb2plY3Rpb249PT0nYmFzZSc/ZGlmZi5sZW5n
+          dGg9PT0wOmRpZmYubGVuZ3RoPT09MyYmSlNPTi5zdHJpbmdpZnkoZGlmZi5tYXAobT0+SlNPTi5z
+          dHJpbmdpZnkoW20uaWQsbS5maWVsZF0pKS5zb3J0KCkpPT09SlNPTi5zdHJpbmdpZnkoZXhwZWN0
+          ZWQpLCd2aXNpYmxlIGRpZmYnKTtpZihwcm9qZWN0aW9uPT09J3ZhcmlhbnQnKXtjb25zdCB2YWxz
+          PU9iamVjdC5mcm9tRW50cmllcyhkaWZmLm1hcCh4PT5beC5pZCsnLycreC5maWVsZCx4LnZhbHVl
+          XSkpO2Fzc2VydCh2YWxzWydxYS0xOTk5L2xldmVsJ109PT0nTHYyJyYmdmFsc1sncWEtMTk5OS9s
+          b2NrZWQnXT09PSflt7LpjpblrponJiZ2YWxzWydxYS0xMDAwL25hbWUnXT09PSdRQeijneWCmSAx
+          MDAw77yI6K6K5YuV77yJJywndmFyaWFudCB2YWx1ZXMnKX19cmVwb3J0LnBhc3M9dHJ1ZX1maW5h
+          bGx5e29ic2VydmVyLmRpc2Nvbm5lY3QoKX19CiQoJ3J1bicpLm9uY2xpY2s9YXN5bmMoKT0+eyQo
+          J3J1bicpLmRpc2FibGVkPXRydWU7cmVzdWx0LnJvdW5kcz1bXTtkZWxldGUgcmVzdWx0LmVycm9y
+          O3Jlc3VsdC5zdGF0dXM9J1JVTk5JTkcnO3Nob3coKTt0cnl7YXNzZXJ0KCEobG9jYXRpb24uaG9z
+          dG5hbWUudG9Mb3dlckNhc2UoKT09PSd0cmFpbjg5MDcwNy1hMTF5LmdpdGh1Yi5pbycmJmxvY2F0
+          aW9uLnBhdGhuYW1lLnRvTG93ZXJDYXNlKCkuc3RhcnRzV2l0aCgnL2luZmluaXRlLWNhc3RsZS8n
+          KSksJ29mZmljaWFsIGhvc3QgcHJvaGliaXRlZCcpO2ZvcihsZXQgbj0xO248PTM7bisrKWF3YWl0
+          IHJvdW5kKG4pO2F3YWl0IGxvYWQoKTtyZXN1bHQucmVmcmVzaEVtcHR5PXRydWU7cmVzdWx0LnN0
+          YXR1cz0nUEFTUyd9Y2F0Y2goZSl7cmVzdWx0LnN0YXR1cz0nRkFJTCc7cmVzdWx0LmVycm9yPVN0
+          cmluZyhlLnN0YWNrfHxlKX1maW5hbGx5e3Nob3coKTskKCdydW4nKS5kaXNhYmxlZD1mYWxzZX19
+          O3Nob3coKTsK
+          HARNESS
+          echo "68c79331280947cc50eba625ae5c4dc1dcee50ead7eab9632c9b222299c0f52e  site/versions/v0.2.115/v115-observer/observer.js" | sha256sum -c -
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
