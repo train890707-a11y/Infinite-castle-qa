@@ -5190,6 +5190,83 @@ jobs:
               f.parent.mkdir(parents=True, exist_ok=True)
               f.write_bytes(data)
           PY
+      - name: Verify and add immutable V0.2.132 runtime
+        run: |
+          set -eu
+          python3 - <<'PY'
+          import hashlib, pathlib, stat, zipfile
+          root = pathlib.Path('site')
+          destination = root / 'versions/v0.2.132'
+          archive = pathlib.Path('candidates/v0.2.132/candidate.zip')
+          assert hashlib.sha256(archive.read_bytes()).hexdigest() == 'eb50082d30ea8bf8c44bcb1514a3e21f5ad2295b82f89eb949675eab1adb2473'
+          expected = {}
+          for line in pathlib.Path('candidates/v0.2.132/sha256.txt').read_text().splitlines():
+              digest, path = line.split('  ', 1)
+              assert path not in expected and len(digest) == 64
+              expected[path] = digest
+          assert len(expected) == 331
+          original = {str(p.relative_to(root)): hashlib.sha256(p.read_bytes()).hexdigest() for p in root.rglob('*') if p.is_file()}
+          assert not destination.exists()
+          with zipfile.ZipFile(archive) as z:
+              assert len(z.infolist()) == 331 and set(z.namelist()) == set(expected)
+              assert z.testzip() is None
+              for entry in z.infolist():
+                  p = pathlib.PurePosixPath(entry.filename)
+                  assert not p.is_absolute() and '..' not in p.parts and '\\' not in entry.filename
+                  assert not entry.is_dir() and not stat.S_ISLNK(entry.external_attr >> 16)
+                  assert hashlib.sha256(z.read(entry)).hexdigest() == expected[entry.filename]
+              z.extractall(destination)
+          actual = {str(p.relative_to(destination)): hashlib.sha256(p.read_bytes()).hexdigest() for p in destination.rglob('*') if p.is_file()}
+          assert actual == expected
+          assert all(hashlib.sha256((root / p).read_bytes()).hexdigest() == h for p, h in original.items())
+          assert 'V0.2.122' in (destination / 'game/index.html').read_text()
+          assert 'V0.2.123' in (destination / 'game/qa/index.html').read_text()
+          assert 'V0.2.123' in (destination / 'game/qa/equipment.html').read_text()
+          assert 'V0.2.124' in (destination / 'game/qa/attribute-growth-cache.html').read_text()
+          assert 'V0.2.125' in (destination / 'game/qa/target-search.html').read_text()
+          assert 'V0.2.126' in (destination / 'game/qa/debug-ring.html').read_text()
+          assert 'V0.2.127' in (destination / 'game/qa/debug-panel.html').read_text()
+          assert 'V0.2.128' in (destination / 'game/qa/effect-quality.html').read_text()
+          assert 'V0.2.129' in (destination / 'game/qa/damage-number-visibility.html').read_text()
+          assert 'V0.2.130' in (destination / 'game/qa/audio-settings.html').read_text()
+          assert 'V0.2.131' in (destination / 'game/qa/settings-panel.html').read_text()
+          assert 'V0.2.132' in (destination / 'game/qa/status-summary.html').read_text()
+          print('PASS: fixed ZIP SHA-256; 331/331 whitelist; all prior QA versions unchanged; player V122 and existing QA V123 unchanged; attribute cache QA V124 unchanged; target search QA V125 unchanged; debug ring QA V126 unchanged; debug panel QA V127 unchanged; effect quality QA V128 unchanged; damage display QA V129 unchanged; audio QA V130 unchanged; settings panel QA V131 unchanged; new status summary QA V132')
+          PY
+      - name: Publish separate V0.2.132 native observers
+        run: |
+          set -eu
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib
+          old = Path('site/versions/v0.2.131')
+          new = Path('site/versions/v0.2.132')
+          sha = lambda b: hashlib.sha256(b).hexdigest()
+          identities = {
+              b'edfe861209e4fbcc89e9fb9d6bf4e4f9963a3d7f6dc3af608dbe54ad94e7b5f8': b'eb50082d30ea8bf8c44bcb1514a3e21f5ad2295b82f89eb949675eab1adb2473',
+              b'36c7deb1d94ee722a8d58c0792dbe25a536183ed': b'874e786d8907c6eabef5c691145e289565299743',
+          }
+          entries = {
+              'v115-observer/observer.html': ('3a01417638882add47e3d44adb1b4a6b7e95495e3bb2ac12a729c4a2cd43b747', '3a01417638882add47e3d44adb1b4a6b7e95495e3bb2ac12a729c4a2cd43b747'),
+              'v115-observer/observer.js': ('83c96638e24edcfd87f5d8e6ec13e52990ca769e17559144f45743424355dd1c', 'f5cf5575c47006cae7aa75c0f8ec3261e42335a3b8ffd9e18bfca4ec98fd8c29'),
+              'v119-battle-observer/observer.html': ('99c4d1d660494137382866804d48c8db4e71f96d987091fcaa98f6ad65e46a57', '99c4d1d660494137382866804d48c8db4e71f96d987091fcaa98f6ad65e46a57'),
+              'v119-battle-observer/observer.js': ('b956ba2795221d414c3f202dcc81ef3afca50a25e3dccae56dabdffa25bfab7f', '22adff7a625d282395ca38f96ddd6e962f4c293371d75c43ee1c3bf3201948c6'),
+              'v123-battle-release-observer/observer.html': ('80c94cc646ff19b3e1098ccaa51af149087f1f72dd57064aebe816475cb3074e', '80c94cc646ff19b3e1098ccaa51af149087f1f72dd57064aebe816475cb3074e'),
+              'v123-battle-release-observer/observer.js': ('8ebd8c0791a83ab43a063a32f45ffd06284f57b3a005eed2956f14f112e8c822', '3ab07e9ac08ee126fae7493bf9f6a84857e0f22a63815129a46b50f8e8183ee1'),
+          }
+          for rel, (prior, target) in entries.items():
+              source = (old / rel).read_bytes()
+              assert sha(source) == prior and not (new / rel).exists()
+              data = source
+              if rel.endswith(".js"):
+                  for a, b in identities.items():
+                      assert data.count(a) == 1
+                      data = data.replace(a, b)
+              assert sha(data) == target
+              f = new / rel
+              f.parent.mkdir(parents=True, exist_ok=True)
+              f.write_bytes(data)
+          PY
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
