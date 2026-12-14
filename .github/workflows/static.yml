@@ -5912,4 +5912,9 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
+          name: github-pages-qa-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Allow Pages artifact metadata to propagate
+        run: sleep 15
       - uses: actions/deploy-pages@v5
+        with:
+          artifact_name: github-pages-qa-${{ github.run_id }}-${{ github.run_attempt }}
