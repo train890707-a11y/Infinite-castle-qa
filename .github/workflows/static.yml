@@ -5836,55 +5836,7 @@ jobs:
           PY
       - name: Verify and add immutable V0.2.140 runtime
         run: |
-          set -eu
-          python3 - <<'PY'
-          import hashlib, pathlib, stat, zipfile
-          root = pathlib.Path('site')
-          destination = root / 'versions/v0.2.140'
-          archive = pathlib.Path('candidates/v0.2.140/candidate.zip')
-          assert hashlib.sha256(archive.read_bytes()).hexdigest() == 'd1d57e1e4901dd1f19a3de171a8e997f3e6b1f9aec311870c1331a5a72a63de5'
-          expected = {}
-          for line in pathlib.Path('candidates/v0.2.140/sha256.txt').read_text().splitlines():
-              digest, path = line.split('  ', 1)
-              assert path not in expected and len(digest) == 64
-              expected[path] = digest
-          assert len(expected) == 355
-          original = {str(p.relative_to(root)): hashlib.sha256(p.read_bytes()).hexdigest() for p in root.rglob('*') if p.is_file()}
-          assert not destination.exists()
-          with zipfile.ZipFile(archive) as z:
-              assert len(z.infolist()) == 355 and set(z.namelist()) == set(expected)
-              assert z.testzip() is None
-              for entry in z.infolist():
-                  p = pathlib.PurePosixPath(entry.filename)
-                  assert not p.is_absolute() and '..' not in p.parts and '\\' not in entry.filename
-                  assert not entry.is_dir() and not stat.S_ISLNK(entry.external_attr >> 16)
-                  assert hashlib.sha256(z.read(entry)).hexdigest() == expected[entry.filename]
-              z.extractall(destination)
-          actual = {str(p.relative_to(destination)): hashlib.sha256(p.read_bytes()).hexdigest() for p in destination.rglob('*') if p.is_file()}
-          assert actual == expected
-          assert all(hashlib.sha256((root / p).read_bytes()).hexdigest() == h for p, h in original.items())
-          assert 'V0.2.122' in (destination / 'game/index.html').read_text()
-          assert 'V0.2.123' in (destination / 'game/qa/index.html').read_text()
-          assert 'V0.2.123' in (destination / 'game/qa/equipment.html').read_text()
-          assert 'V0.2.124' in (destination / 'game/qa/attribute-growth-cache.html').read_text()
-          assert 'V0.2.125' in (destination / 'game/qa/target-search.html').read_text()
-          assert 'V0.2.126' in (destination / 'game/qa/debug-ring.html').read_text()
-          assert 'V0.2.127' in (destination / 'game/qa/debug-panel.html').read_text()
-          assert 'V0.2.128' in (destination / 'game/qa/effect-quality.html').read_text()
-          assert 'V0.2.129' in (destination / 'game/qa/damage-number-visibility.html').read_text()
-          assert 'V0.2.130' in (destination / 'game/qa/audio-settings.html').read_text()
-          assert 'V0.2.131' in (destination / 'game/qa/settings-panel.html').read_text()
-          assert 'V0.2.132' in (destination / 'game/qa/status-summary.html').read_text()
-          assert 'V0.2.133' in (destination / 'game/qa/battle-progress.html').read_text()
-          assert 'V0.2.134' in (destination / 'game/qa/battle-gold.html').read_text()
-          assert 'V0.2.135' in (destination / 'game/qa/battle-result-summary.html').read_text()
-          assert 'V0.2.136' in (destination / 'game/qa/deployment-slots.html').read_text()
-          assert 'V0.2.137' in (destination / 'game/qa/deployment-picker.html').read_text()
-          assert 'V0.2.138' in (destination / 'game/qa/deployment-flow.html').read_text()
-          assert 'V0.2.139' in (destination / 'game/qa/deployment-confirm.html').read_text()
-          assert 'V0.2.140' in (destination / 'game/qa/deployment-draft.html').read_text()
-          print('PASS: fixed ZIP SHA-256; 355/355 whitelist; all prior QA versions unchanged; player V122 and existing QA V123 unchanged; attribute cache QA V124 unchanged; target search QA V125 unchanged; debug ring QA V126 unchanged; debug panel QA V127 unchanged; effect quality QA V128 unchanged; damage display QA V129 unchanged; audio QA V130 unchanged; settings panel QA V131 unchanged; status summary QA V132 unchanged; battle progress QA V133 unchanged; deployment flow QA V138 unchanged; new deployment confirm QA V139')
-          PY
+          python3 -c "import base64,hashlib,sys,zlib; p=zlib.decompress(base64.b64decode('eNqtV01v2zgQvetX8CZpESmW5Y84aQrksthiF4UXAQq02yKgpZFErCwxJJXYLvrfd0hJjpy0CreoLzY4j49vhsNHWoIiATQO36uirmISkDdv3PVH12FbXgtFCiqLkm3OCKeq/SEVVWfkwHjGSnBEXSty3UfDNX57rmQKXN9JQSpWUcXqCiEGeU7cBxASR+T5wySchtFs4jpUJAV7gBc8Ca1SllIFT+Dz41iIEnARKiU86QxlQafzhdcxhgJoerfZI4Pn+2EBu5TlqMrzyfU1cdMonS8hgtlqEqVplEUrGqcQLSN6AavVMothsYmyFYUkjqKL5SSJ4jiic7qc0gUC564DOw6JghSlf/3mZLUgJauAsMoik1ZqqHbK9VuhCnYoLZS8ZErzoOhLh+CnVd1uAi6lYy3Kcwlxz0jkG1hXC4OqsNoo4ygQBZASKq+lMvkvZmZWD/lHz/uC9C2kr6ye1EPMtHg+d2rBctzaUuctlfA4JlDiTj/Anao9vdW+f/l8U/jIdujScS1Yzw1FXtYbz/3N9QnLCA+ZvNPd5vnfelU6vUF/hbBjUiGr88gw+a47w0+M/67nde3gY4XI4XJYK53dIWRVVpdMC+kzNPWSoDBY0S0MgnrwWI8h1SHEvBQujekwSd7XFZiwTg0qJfY6veFarRD94cPWbwSsa8l2pnPMxFAno2X4xxmDMpjy0I2sy0ZhiYxyNwzdvgV4yKlQsh3//Pk4fkr9PeYWgewpEx2xHtYOEN7evbv96/2fnUBsXBDYD3dUKUHeviXR4oXWZ91wMN3Qzn95No9NearyiyE96PUETRQtS2/QBegGiWp+1JVD4E8257DjXu/RXsxTNscI6n62vtf5I/fHTato1ZzhDxTUn8MQHXer4f0K7gdjM9Opq2HD3LUH51jKc1alsAsLtS1P/ec5Rfxjinv6i1jgvmF8i3ttwTQbZdINyDZ4EoJc1I+qCBKaFGBBOx+lVVTkoAIJ2kos2BajbClsmjwQrMotqJYWVJxWUFpwXYzvQpZhmwb32LVM7S3oVuPS6JbmEFTNdgMieGCSbZgdcTwZ3+MmZTXuhcJgLi3oolG6nsi2ivF0nA7tsZGBbLZbKmySHT8aG+zoEgIu6lyAtMl2ZsOX12VqwTW34UJdTan+R8avnQ5e1nvtBoEsa2WT8tKWkLPkXxAWjBe2jFlZP1rwrWz5krrKmNi+Tjmb2FKmgmbfdVaOFoRvyPXN7e0lydgO34mf3q3J7R83Ad5JV/ohdK4fQ48F3i/60XKlry6C0/AO+vuG9G950lRJQasc0ivCS7oHQT7g3WNeDOZlhsdL43EwHmKPZk2MS3eQ2RDSGi9pjbcDzIcAY4BEPK2weBk1B7sLL4fh1vFI53gd4uKEwJgYvomlTqxDrE6S0G7UBuLJMND7ynD5ODpBGKsg3cHpENMhoj1hpD/9HSQ+TbHfaKJ7sYOcJFHB4xDWtViHXOG/qPVH5z8UBKFP',validate=True)); assert hashlib.sha256(p).hexdigest()=='74a2c2ed61d8022b6c68d8600bdbe60e086084566e8523d1b98a2eb9472187da'; sys.stdout.buffer.write(p)" | bash -euo pipefail
       - name: Publish separate V0.2.140 native observers
         run: |
           set -eu
@@ -5921,56 +5873,7 @@ jobs:
           PY
       - name: Verify and add immutable V0.2.141 runtime
         run: |
-          set -eu
-          python3 - <<'PY'
-          import hashlib, pathlib, stat, zipfile
-          root = pathlib.Path('site')
-          destination = root / 'versions/v0.2.141'
-          archive = pathlib.Path('candidates/v0.2.141/candidate.zip')
-          assert hashlib.sha256(archive.read_bytes()).hexdigest() == 'a351a9f2b0a16f14cd9e59baaf51adccffb2e8a9515fcbc3b2126953999137fc'
-          expected = {}
-          for line in pathlib.Path('candidates/v0.2.141/sha256.txt').read_text().splitlines():
-              digest, path = line.split('  ', 1)
-              assert path not in expected and len(digest) == 64
-              expected[path] = digest
-          assert len(expected) == 358
-          original = {str(p.relative_to(root)): hashlib.sha256(p.read_bytes()).hexdigest() for p in root.rglob('*') if p.is_file()}
-          assert not destination.exists()
-          with zipfile.ZipFile(archive) as z:
-              assert len(z.infolist()) == 358 and set(z.namelist()) == set(expected)
-              assert z.testzip() is None
-              for entry in z.infolist():
-                  p = pathlib.PurePosixPath(entry.filename)
-                  assert not p.is_absolute() and '..' not in p.parts and '\\' not in entry.filename
-                  assert not entry.is_dir() and not stat.S_ISLNK(entry.external_attr >> 16)
-                  assert hashlib.sha256(z.read(entry)).hexdigest() == expected[entry.filename]
-              z.extractall(destination)
-          actual = {str(p.relative_to(destination)): hashlib.sha256(p.read_bytes()).hexdigest() for p in destination.rglob('*') if p.is_file()}
-          assert actual == expected
-          assert all(hashlib.sha256((root / p).read_bytes()).hexdigest() == h for p, h in original.items())
-          assert 'V0.2.122' in (destination / 'game/index.html').read_text()
-          assert 'V0.2.123' in (destination / 'game/qa/index.html').read_text()
-          assert 'V0.2.123' in (destination / 'game/qa/equipment.html').read_text()
-          assert 'V0.2.124' in (destination / 'game/qa/attribute-growth-cache.html').read_text()
-          assert 'V0.2.125' in (destination / 'game/qa/target-search.html').read_text()
-          assert 'V0.2.126' in (destination / 'game/qa/debug-ring.html').read_text()
-          assert 'V0.2.127' in (destination / 'game/qa/debug-panel.html').read_text()
-          assert 'V0.2.128' in (destination / 'game/qa/effect-quality.html').read_text()
-          assert 'V0.2.129' in (destination / 'game/qa/damage-number-visibility.html').read_text()
-          assert 'V0.2.130' in (destination / 'game/qa/audio-settings.html').read_text()
-          assert 'V0.2.131' in (destination / 'game/qa/settings-panel.html').read_text()
-          assert 'V0.2.132' in (destination / 'game/qa/status-summary.html').read_text()
-          assert 'V0.2.133' in (destination / 'game/qa/battle-progress.html').read_text()
-          assert 'V0.2.134' in (destination / 'game/qa/battle-gold.html').read_text()
-          assert 'V0.2.135' in (destination / 'game/qa/battle-result-summary.html').read_text()
-          assert 'V0.2.136' in (destination / 'game/qa/deployment-slots.html').read_text()
-          assert 'V0.2.137' in (destination / 'game/qa/deployment-picker.html').read_text()
-          assert 'V0.2.138' in (destination / 'game/qa/deployment-flow.html').read_text()
-          assert 'V0.2.139' in (destination / 'game/qa/deployment-confirm.html').read_text()
-          assert 'V0.2.140' in (destination / 'game/qa/deployment-draft.html').read_text()
-          assert 'V0.2.141' in (destination / 'game/qa/deployment-draft-flow.html').read_text()
-          print('PASS: fixed ZIP SHA-256; 358/358 whitelist; all prior QA versions unchanged; player V122 and existing QA V123 unchanged; attribute cache QA V124 unchanged; target search QA V125 unchanged; debug ring QA V126 unchanged; debug panel QA V127 unchanged; effect quality QA V128 unchanged; damage display QA V129 unchanged; audio QA V130 unchanged; settings panel QA V131 unchanged; status summary QA V132 unchanged; battle progress QA V133 unchanged; deployment flow QA V138 unchanged; new deployment confirm QA V139')
-          PY
+          python3 -c "import base64,hashlib,sys,zlib; p=zlib.decompress(base64.b64decode('eNqtV9Fu2zYUfddX8E3SENGRZTtR0hTIy7BiQ+EhQIF2LQxKoiRissSQVGK76L/vkpIcOVkUdphfbPAeHp57eXlIS6pQQFuH71XZ1BEK0Lt37vqz67Atb4RCJZFlxZIzxInqfkhF1Bk6MJ6zijqiaRS6GaJ4Dd+eK5miru9kVCpWE8WaGiAGOUPuAxUSRuTs4RzPcbgIXYeItGQP9AVPSuqMZUTRJ/DsOIZBAixCpKRPOrEsyXy58npGLCjJNskeGDzfxyXdZawAVZ6Pbm6QS6JlSOJ8npyTcJWHizSL6TJOCMlhPEvTPE/m9JLEy3CZp0kaJfNwvoqXURzHYXSRp65Dd5ymimYg/fsPJ28EqlhNEastMumkYrVTrt8JVXQH0rDkFVOaB0RfOQg+nepuE2ApHetQnouQe4ZC38D6WhhUDdUGGUeBIABVtPY6KpP/amFmDZC/9LxvQN9BhsrqSQPETIuWl04jWAFbW+m8pRIehwQq2OkHulGNp7fa96+ebwqf2A5dOq4F67lYFFWTeO4vro9YjjhmcqO7zfN/DKp0eqP+wnTHpAJW55FB8n134i+M/6rn9e3gQ4XQ4WpcK53dAbM6byqmhQwZmnpJqiBYky0dBfXgsR5jqgOGvBQsDekwiT42NTVhnRqtldjr9MZrdUL0h49bvxV03Ui2M51jJmKdjJbhH2eMymDKQxLZVK2CEhnlLsbu0AIccyKU7Ma/fj2On1L/G3OHAPaMiZ5YD2sHwHebD3d/fPy9FwiNSwX0w4YoJdD79yhcvdD6rBsOphu6+S/P5rEpT1V+M6QHvZ4gqSJV5Y26ANwgVe1rXTkG/sfmHHfc2z06iHnK5hgB3c/W93p/5P60aZWdmjP4AYKGc4jBcbcaPqzgfjI2M5+7GjbOXXtwAaWcsTqjO1yqbXXqP88potcp7sn/xELvW8a3sNcWTItJJt2ALIGTEBSieVRlkJK0pBa0y0laRURBVSCpthILttUkW0aTtggEqwsLqgsLKk5qWllwXU7vQp5Dmwb30LVM7S3o4mlpZEsKGtTtNqEieGCSJcyOODqf3uM2Yw3shYJgIS3owkm6gci2itF8mg7ssZWBbLdbImySnT4aCXR0RQMumkJQaZPtwoavaKrMgmtpwwW62kr9RMZvnQ5eNXvtBoGsGmWT8oUtIWfp31RYMF7aMuZV82jBF9vypU2dM7F9m3JxbkuZCZJbOOsi/CnCVzPnYGzwMl3f3t1doZzt4PX55cMa3f12G8BNd62fVzP9xHos4dbST6FrfSEimAY325+3aPiHgNo6LUld0Owa8YrsqUCf4EYz7xDz3oNDq/EwGI2xxysAGe/vIYsxpLNz1Nl5D1iOAcZWkXhaYfUyauyiD1+Mw52Pot5He8TlCYGxRnhpS51Yj4hPktAe1wWi83FgcKvx8lF4gjAGhPrj2CPmY0R3btHgKT0kOk1x2G2k97mHnCRR08cxrG/cHhnDf7P1Z+cfVFC+7g==',validate=True)); assert hashlib.sha256(p).hexdigest()=='cb209c2a6bd63ceb72f90a3f16c44eb653e1bf4eb6d2841afb9921d486414c4a'; sys.stdout.buffer.write(p)" | bash -euo pipefail
       - name: Publish separate V0.2.141 native observers
         run: |
           set -eu
@@ -6007,57 +5910,7 @@ jobs:
           PY
       - name: Verify and add immutable V0.2.142 runtime
         run: |
-          set -eu
-          python3 - <<'PY'
-          import hashlib, pathlib, stat, zipfile
-          root = pathlib.Path('site')
-          destination = root / 'versions/v0.2.142'
-          archive = pathlib.Path('candidates/v0.2.142/candidate.zip')
-          assert hashlib.sha256(archive.read_bytes()).hexdigest() == 'de422a628038bf048fd25e6eee1cee3e9fd083caba8c2eb67ca8546c2351a093'
-          expected = {}
-          for line in pathlib.Path('candidates/v0.2.142/sha256.txt').read_text().splitlines():
-              digest, path = line.split('  ', 1)
-              assert path not in expected and len(digest) == 64
-              expected[path] = digest
-          assert len(expected) == 361
-          original = {str(p.relative_to(root)): hashlib.sha256(p.read_bytes()).hexdigest() for p in root.rglob('*') if p.is_file()}
-          assert not destination.exists()
-          with zipfile.ZipFile(archive) as z:
-              assert len(z.infolist()) == 361 and set(z.namelist()) == set(expected)
-              assert z.testzip() is None
-              for entry in z.infolist():
-                  p = pathlib.PurePosixPath(entry.filename)
-                  assert not p.is_absolute() and '..' not in p.parts and '\\' not in entry.filename
-                  assert not entry.is_dir() and not stat.S_ISLNK(entry.external_attr >> 16)
-                  assert hashlib.sha256(z.read(entry)).hexdigest() == expected[entry.filename]
-              z.extractall(destination)
-          actual = {str(p.relative_to(destination)): hashlib.sha256(p.read_bytes()).hexdigest() for p in destination.rglob('*') if p.is_file()}
-          assert actual == expected
-          assert all(hashlib.sha256((root / p).read_bytes()).hexdigest() == h for p, h in original.items())
-          assert 'V0.2.122' in (destination / 'game/index.html').read_text()
-          assert 'V0.2.123' in (destination / 'game/qa/index.html').read_text()
-          assert 'V0.2.123' in (destination / 'game/qa/equipment.html').read_text()
-          assert 'V0.2.124' in (destination / 'game/qa/attribute-growth-cache.html').read_text()
-          assert 'V0.2.125' in (destination / 'game/qa/target-search.html').read_text()
-          assert 'V0.2.126' in (destination / 'game/qa/debug-ring.html').read_text()
-          assert 'V0.2.127' in (destination / 'game/qa/debug-panel.html').read_text()
-          assert 'V0.2.128' in (destination / 'game/qa/effect-quality.html').read_text()
-          assert 'V0.2.129' in (destination / 'game/qa/damage-number-visibility.html').read_text()
-          assert 'V0.2.130' in (destination / 'game/qa/audio-settings.html').read_text()
-          assert 'V0.2.131' in (destination / 'game/qa/settings-panel.html').read_text()
-          assert 'V0.2.132' in (destination / 'game/qa/status-summary.html').read_text()
-          assert 'V0.2.133' in (destination / 'game/qa/battle-progress.html').read_text()
-          assert 'V0.2.134' in (destination / 'game/qa/battle-gold.html').read_text()
-          assert 'V0.2.135' in (destination / 'game/qa/battle-result-summary.html').read_text()
-          assert 'V0.2.136' in (destination / 'game/qa/deployment-slots.html').read_text()
-          assert 'V0.2.137' in (destination / 'game/qa/deployment-picker.html').read_text()
-          assert 'V0.2.138' in (destination / 'game/qa/deployment-flow.html').read_text()
-          assert 'V0.2.139' in (destination / 'game/qa/deployment-confirm.html').read_text()
-          assert 'V0.2.140' in (destination / 'game/qa/deployment-draft.html').read_text()
-          assert 'V0.2.141' in (destination / 'game/qa/deployment-draft-flow.html').read_text()
-          assert 'V0.2.142' in (destination / 'game/qa/deployment-committed-view.html').read_text()
-          print('PASS: fixed ZIP SHA-256; 361/361 whitelist; all prior QA versions unchanged; player V122 and existing QA V123 unchanged; attribute cache QA V124 unchanged; target search QA V125 unchanged; debug ring QA V126 unchanged; debug panel QA V127 unchanged; effect quality QA V128 unchanged; damage display QA V129 unchanged; audio QA V130 unchanged; settings panel QA V131 unchanged; status summary QA V132 unchanged; battle progress QA V133 unchanged; deployment draft flow QA V141 unchanged; committed view QA V142')
-          PY
+          python3 -c "import base64,hashlib,sys,zlib; p=zlib.decompress(base64.b64decode('eNqtV11v2zYUfdev4JukIVJsSXacpCmQl2HFhsJDgALtWgSUdCUR01dJKrE99L/vkpIcOWkVdphfbPAeHp57eXlIC5DEg85q97Jo6pB45M0be/vRtljVNlySgoqiZPEZaansfwhJ5Rk5sDZjJVi8aSS5GaP+Fr8dWzAJtmulICSrqWRNjRCNPCf2A3CBI+L8YeEH/jIKbIvypGAP8IInoXXKUirhCXx+HPNRAi5ChYAnnb4oaLBaOwOjz4Gm9/EeGRzX9QvYpSxHVY5Lbm6InUIUBHQdbBbhJs4W0SZLgxWsAWCZAIRwmaWLTZjQmG6SAOL1RUI3q2idBOFqSReXoW3BroVEQorS//lmZQ0nJauBsNogk16qL3fSdnuhEnYozRdtyaTiQdFXFsFPr7rfBFxKxXqUYxNin5Glq2FDLTSqxmqjjKNAFEBKqJ2eSue/jvSsEfKXmvcF6XvIWFk1aYToaeF6aTWc5bi1pcpbSO60mECJO/0A97Jx1Fa77tXzTWlntkOVrlWC1Vyf52UTO/YvtktYRlqfiXvVbY77bVSl0pv0lw87JiSyWo8Mkx+60//E2l/VvKEdXKwQOVxNa6WyO/iszpqSKSFjhrpeAiQGa1rBJKgGj/WYUh18zEvi0pgOE+R9U4MOq9Sglnyv0puu1QtRn3ba+h2HbSPYTneOnuirZJQM9zhjUgZdHhqLpuwklkgrt33fHlug9VvKpejHP38+jp9Sf4+5RyB7yvhArIaVA/h39+/u/nj/+yAQGxc49sM9lZKTt2/Jcv1C67NuOOhu6Oe/PJvHpjxV+UWTHtR6nCaSlqUz6QJ0g0R2P+rKKfA/Nue0417v0VHMUzbHCOp+tr4z+GPrzptW0as5wx8oaDyHPjpupeDjCvYHbTNBYCvYNHflwTmW8pzVKez8Qlblqf88pwh/TPGV/k8s8LVjbYV7bcAUzTKpBmQxngQv582jLLyEJgUY0K5maSXlOUhPgLISA7b1LFsKcZd7nNW5AdWFAVVLaygNuDbzu5Bl2KbeV+xaJvcGdJfz0mhFc/DqroqBew9MsJiZEYeL+T3uUtbgXkgM5sKAbjlLNxKZVjEM5unQHjvhia6qKDdJdv5oxNjRJXgtb3IOwiTbyIQvb8rUgGtlwoW6ulL+RMavnY62bPbKDTxRNtIk5QtTwpYlfwM3YNyYMmZl82jAd2nKlzR1xnj1OmW0MKVMOc0MnDVa/hShYeZRYJ55VTGJ1yR6BXyXuUXLxDfv9vbu7opkbIfv2k/vtuTut1sP79Br9XA7V4+3xwLvQ/XIulZXLcFpeGf+eUvG/x6kq5OC1jmk16Qt6R44+YB3pX7h6Jck2oHC42A4xR4vF6JvlQESTSH9RUH6i2IArKYAbdiEP62wfhnVRjSEL6bh3qHJ4NADYnNCoE0X3/BCJTYgLk+SUO7ZB8LFNDD64HT5cHmC0NZGhoM+IIIponcEMrrVAAlPUxx3nOg+IqqPemB0stqxH4jqhwER4H++7UfrX0GI3Dk=',validate=True)); assert hashlib.sha256(p).hexdigest()=='2b3aadc1f067ca3cec7305c010d8732aa9f4d76fb9370e059c62ec3f6efbdc4b'; sys.stdout.buffer.write(p)" | bash -euo pipefail
       - name: Publish separate V0.2.142 native observers
         run: |
           set -eu
@@ -6094,58 +5947,7 @@ jobs:
           PY
       - name: Verify and add immutable V0.2.143 runtime
         run: |
-          set -eu
-          python3 - <<'PY'
-          import hashlib, pathlib, stat, zipfile
-          root = pathlib.Path('site')
-          destination = root / 'versions/v0.2.143'
-          archive = pathlib.Path('candidates/v0.2.143/candidate.zip')
-          assert hashlib.sha256(archive.read_bytes()).hexdigest() == '773c9a7f818e10336c696e1ea7a410f5ed9b88f1cfe6291210373277f51ba63f'
-          expected = {}
-          for line in pathlib.Path('candidates/v0.2.143/sha256.txt').read_text().splitlines():
-              digest, path = line.split('  ', 1)
-              assert path not in expected and len(digest) == 64
-              expected[path] = digest
-          assert len(expected) == 364
-          original = {str(p.relative_to(root)): hashlib.sha256(p.read_bytes()).hexdigest() for p in root.rglob('*') if p.is_file()}
-          assert not destination.exists()
-          with zipfile.ZipFile(archive) as z:
-              assert len(z.infolist()) == 364 and set(z.namelist()) == set(expected)
-              assert z.testzip() is None
-              for entry in z.infolist():
-                  p = pathlib.PurePosixPath(entry.filename)
-                  assert not p.is_absolute() and '..' not in p.parts and '\\' not in entry.filename
-                  assert not entry.is_dir() and not stat.S_ISLNK(entry.external_attr >> 16)
-                  assert hashlib.sha256(z.read(entry)).hexdigest() == expected[entry.filename]
-              z.extractall(destination)
-          actual = {str(p.relative_to(destination)): hashlib.sha256(p.read_bytes()).hexdigest() for p in destination.rglob('*') if p.is_file()}
-          assert actual == expected
-          assert all(hashlib.sha256((root / p).read_bytes()).hexdigest() == h for p, h in original.items())
-          assert 'V0.2.122' in (destination / 'game/index.html').read_text()
-          assert 'V0.2.123' in (destination / 'game/qa/index.html').read_text()
-          assert 'V0.2.123' in (destination / 'game/qa/equipment.html').read_text()
-          assert 'V0.2.124' in (destination / 'game/qa/attribute-growth-cache.html').read_text()
-          assert 'V0.2.125' in (destination / 'game/qa/target-search.html').read_text()
-          assert 'V0.2.126' in (destination / 'game/qa/debug-ring.html').read_text()
-          assert 'V0.2.127' in (destination / 'game/qa/debug-panel.html').read_text()
-          assert 'V0.2.128' in (destination / 'game/qa/effect-quality.html').read_text()
-          assert 'V0.2.129' in (destination / 'game/qa/damage-number-visibility.html').read_text()
-          assert 'V0.2.130' in (destination / 'game/qa/audio-settings.html').read_text()
-          assert 'V0.2.131' in (destination / 'game/qa/settings-panel.html').read_text()
-          assert 'V0.2.132' in (destination / 'game/qa/status-summary.html').read_text()
-          assert 'V0.2.133' in (destination / 'game/qa/battle-progress.html').read_text()
-          assert 'V0.2.134' in (destination / 'game/qa/battle-gold.html').read_text()
-          assert 'V0.2.135' in (destination / 'game/qa/battle-result-summary.html').read_text()
-          assert 'V0.2.136' in (destination / 'game/qa/deployment-slots.html').read_text()
-          assert 'V0.2.137' in (destination / 'game/qa/deployment-picker.html').read_text()
-          assert 'V0.2.138' in (destination / 'game/qa/deployment-flow.html').read_text()
-          assert 'V0.2.139' in (destination / 'game/qa/deployment-confirm.html').read_text()
-          assert 'V0.2.140' in (destination / 'game/qa/deployment-draft.html').read_text()
-          assert 'V0.2.141' in (destination / 'game/qa/deployment-draft-flow.html').read_text()
-          assert 'V0.2.142' in (destination / 'game/qa/deployment-committed-view.html').read_text()
-          assert 'V0.2.143' in (destination / 'game/qa/deployment-clear.html').read_text()
-          print('PASS: fixed ZIP SHA-256; 364/364 whitelist; all prior QA versions unchanged; player V122 and existing QA V123 unchanged; attribute cache QA V124 unchanged; target search QA V125 unchanged; debug ring QA V126 unchanged; debug panel QA V127 unchanged; effect quality QA V128 unchanged; damage display QA V129 unchanged; audio QA V130 unchanged; settings panel QA V131 unchanged; status summary QA V132 unchanged; battle progress QA V133 unchanged; committed view QA V142 unchanged; clear QA V143')
-          PY
+          python3 -c "import base64,hashlib,sys,zlib; p=zlib.decompress(base64.b64decode('eNqtV11v2zYUffev4JukIVIsy59JUyAvw4oNhYcABdq1CGjpSiKmD5akEttD//suKcmRk1Zhh+nFBu/h4bmXV4eUBEV8aCb8oPK6iohP3rxxth+dCSt5LRTJqcwLtrsgnKr2j1RUXZAj4ykrYCLqWpGbPhps8dd1JFPgeJMEpGIVVayuEGKQl8R5ACFxRF4+TINZEM4jZ0JFnLMHeMET0yphCVXwBL48jQUoARehUsKTzkDmdLZYuh1jIIAm97sDMrieF+SwT1iGqlyP3NwQZ7WK4g1dpetwDeE0ipbxcrOEEOiKzsNpuoBks1uv0zBOYTnbhDPErKLZapUuwh1dRqkzgT2HWEGC0v/5NklrQQpWAWGVRSat1EDtleO1QhXsUVogecGU5kHRVxOCT6u63QRcSsdalOsQ4lyQ0DOwrhYGVWG1UcZJIAogBVRuS2XyX87NrB7yl573BelbSF9ZPamHmGkRzqsFy3BrC523VMLlmECBO/0A96p29VZ73tXzTeEj26FLx7VgPTcQWVHvXOcXxyMsJTxg8l53m+t961Xp9Ab9FcCeSYWsk0eGyXfdGXxi/Fc9r2sHDytEjlfDWunsjgGr0rpgWkifoamXBIXBipYwCOrBUz2GVMcA81K4NKbDJHlfV2DCOjWolDjo9IZrtUL0w4et3wjY1pLtTeeYiYFORsvwTjMGZTDloTtZF43CEhnlThA4fQvwgFOhZDv++fNp/Jz6e8wtAtkTJjpiPawdILi7f3f3x/vfO4HYuCCwH+6pUoK8fUvC5Qutz7rhaLqhnf/y3Tw15bnKL4b0qNcTNFa0KNxBF6AbxKr5UVcOgf+xOYcd93qP9mKesjlFUPez9d3OH7k3blp5q+YC/6Cg/j0M0HFLDe9XcD4Ym5nNHA0b5q49OMNSXrIqgX2Qq7I495/nFNGPKb7S/4kFvjaMl7jXFkzzUSbdgGyHb4KfifpR5X5M4xwsaBejtIqKDJQvQVuJBdtylC2BXZP5glWZBdXKgorTCgoLrvX4LqQptqn/FbuWqYMF3WZcGi1pBn7VlDsQ/gOTbMfsiKPp+B43CatxLxQGM2lBF47S9US2VYxm43Roj430ZVOWVNgkO/5q7LCjC/C5qDMB0ibbuQ1fVheJBdfChgt1NYX6iYxfezt4UR+0G/iyqJVNyitbQs7iv0FYMK5tGdOifrTg29jyxXWVMlG+Tjmf2lImgqYWzjoPf4rQMvP5zD7zsmQKj0n0CrBhjqyZC/Tt7xFy9GC8RG9v7+6uSMr2eFH+9G5L7n679fFQvtY3wUt9G3zM8YDVt7ZrfXYTnIaH8J+3pP+YIU0V57TKILkmvKAHEOQDHr7mymSupugvGo+D0RB7Oq2IOaY6yHwIaU8e0p48HWAxBJgTgIinFZYvo8bZuvBqGG4tn3SW3yHWZwTGxfGjQOrEOsTmLAltx20gmg4DvbEOl4/CM4TxStI5R4eYDRGtxZDe/jrIWRFPfUN037SI+RmJ2f8uEOFH4/bj5F81gO+q',validate=True)); assert hashlib.sha256(p).hexdigest()=='2699e52f0c3964259a07901250b4dc77b2addda6a530b9d8d7f5e1e653a6382c'; sys.stdout.buffer.write(p)" | bash -euo pipefail
       - name: Publish separate V0.2.143 native observers
         run: |
           set -eu
@@ -6182,59 +5984,7 @@ jobs:
           PY
       - name: Verify and add immutable V0.2.144 runtime
         run: |
-          set -eu
-          python3 - <<'PY'
-          import hashlib, pathlib, stat, zipfile
-          root = pathlib.Path('site')
-          destination = root / 'versions/v0.2.144'
-          archive = pathlib.Path('candidates/v0.2.144/candidate.zip')
-          assert hashlib.sha256(archive.read_bytes()).hexdigest() == '2a6c92b914277ec021e2f056d3462580c33fdd2c6de6b3f456a606d8e76d65f1'
-          expected = {}
-          for line in pathlib.Path('candidates/v0.2.144/sha256.txt').read_text().splitlines():
-              digest, path = line.split('  ', 1)
-              assert path not in expected and len(digest) == 64
-              expected[path] = digest
-          assert len(expected) == 367
-          original = {str(p.relative_to(root)): hashlib.sha256(p.read_bytes()).hexdigest() for p in root.rglob('*') if p.is_file()}
-          assert not destination.exists()
-          with zipfile.ZipFile(archive) as z:
-              assert len(z.infolist()) == 367 and set(z.namelist()) == set(expected)
-              assert z.testzip() is None
-              for entry in z.infolist():
-                  p = pathlib.PurePosixPath(entry.filename)
-                  assert not p.is_absolute() and '..' not in p.parts and '\\' not in entry.filename
-                  assert not entry.is_dir() and not stat.S_ISLNK(entry.external_attr >> 16)
-                  assert hashlib.sha256(z.read(entry)).hexdigest() == expected[entry.filename]
-              z.extractall(destination)
-          actual = {str(p.relative_to(destination)): hashlib.sha256(p.read_bytes()).hexdigest() for p in destination.rglob('*') if p.is_file()}
-          assert actual == expected
-          assert all(hashlib.sha256((root / p).read_bytes()).hexdigest() == h for p, h in original.items())
-          assert 'V0.2.122' in (destination / 'game/index.html').read_text()
-          assert 'V0.2.123' in (destination / 'game/qa/index.html').read_text()
-          assert 'V0.2.123' in (destination / 'game/qa/equipment.html').read_text()
-          assert 'V0.2.124' in (destination / 'game/qa/attribute-growth-cache.html').read_text()
-          assert 'V0.2.125' in (destination / 'game/qa/target-search.html').read_text()
-          assert 'V0.2.126' in (destination / 'game/qa/debug-ring.html').read_text()
-          assert 'V0.2.127' in (destination / 'game/qa/debug-panel.html').read_text()
-          assert 'V0.2.128' in (destination / 'game/qa/effect-quality.html').read_text()
-          assert 'V0.2.129' in (destination / 'game/qa/damage-number-visibility.html').read_text()
-          assert 'V0.2.130' in (destination / 'game/qa/audio-settings.html').read_text()
-          assert 'V0.2.131' in (destination / 'game/qa/settings-panel.html').read_text()
-          assert 'V0.2.132' in (destination / 'game/qa/status-summary.html').read_text()
-          assert 'V0.2.133' in (destination / 'game/qa/battle-progress.html').read_text()
-          assert 'V0.2.134' in (destination / 'game/qa/battle-gold.html').read_text()
-          assert 'V0.2.135' in (destination / 'game/qa/battle-result-summary.html').read_text()
-          assert 'V0.2.136' in (destination / 'game/qa/deployment-slots.html').read_text()
-          assert 'V0.2.137' in (destination / 'game/qa/deployment-picker.html').read_text()
-          assert 'V0.2.138' in (destination / 'game/qa/deployment-flow.html').read_text()
-          assert 'V0.2.139' in (destination / 'game/qa/deployment-confirm.html').read_text()
-          assert 'V0.2.140' in (destination / 'game/qa/deployment-draft.html').read_text()
-          assert 'V0.2.141' in (destination / 'game/qa/deployment-draft-flow.html').read_text()
-          assert 'V0.2.142' in (destination / 'game/qa/deployment-committed-view.html').read_text()
-          assert 'V0.2.143' in (destination / 'game/qa/deployment-clear.html').read_text()
-          assert 'V0.2.144' in (destination / 'game/qa/deployment-clear-flow.html').read_text()
-          print('PASS: fixed ZIP SHA-256; 367/367 whitelist; all prior QA versions unchanged; player V122 and existing QA V123 unchanged; attribute cache QA V124 unchanged; target search QA V125 unchanged; debug ring QA V126 unchanged; debug panel QA V127 unchanged; effect quality QA V128 unchanged; damage display QA V129 unchanged; audio QA V130 unchanged; settings panel QA V131 unchanged; status summary QA V132 unchanged; battle progress QA V133 unchanged; clear QA V143 unchanged; clear flow QA V144')
-          PY
+          python3 -c "import base64,hashlib,sys,zlib; p=zlib.decompress(base64.b64decode('eNqtV1tvnDgUfudX+A1YBTIDDJNLUykvq612Vc0qUqV2W0UGDFhrLrFNMjOr/vc9NjBhkoY4VXmZkc/nz9+5cI4RRCKPdFa7k2VTh8hD797Zm8+2Rau24RKVWJSMJieoxbL/IySWJ2hP25wyYvGmkehqtPob+HVsQSWxXSsjQtIaS9rUANHIU2TfEy5gRZzeL/zAX0aRbWGelvSePONJcZ3RDEvyCD49rPkgAQ7BQpBHnb4ocbCKnYHR5wRnt8kOGBzX9UuyzWgBqhwXXV0hO8Bxeh4k58soWK9JugiWJMgXqzgLozhYnS3SMMyzLEjjjMRJmEerGMeLODsj6ziLV/nStsi2JakkGUj/77uVNxwxWhNEawNPeqm+3Erb7YVKsgVpvmgZlYoHRF9YCJ5edZ8EOErZepRjI2SfoKWrYUMsNKqGaIOMg0AQgBipnZ5K+x9HetcI+Uft+wb0PWSMrNo0QvS2MF5bDacFpJYpv4XkTgsOMMj0PbmVjaNS7boXT5PSzqRDha5VgtVenxesSRz7N9tFNEetT8WtqjbH/T6qUu5N6ssnWyoksFoPFJwfqtP/Qtvf1b6hHFyIENpfTGOlvNv7tM4bRpWQ0UMdL0EkGGtckYlRLR7iMaXa++CXhKPBHSrQx6Ym2qxcI7XkO+Xe9KxeiHraael3nGwaQbe6cvRGXzmjZLiHHZMw6PDgRDSskxAirdz2fXssgdZvMZeiX//69bB+TP0j5h4B7BnlA7FaVh3Av7n9cPPXxz8HgVC4hEM93GIpOXr/Hi3jZ1qfVMNeV0O///m7eSjKY5XfNOlencdxKjFjzqQKoBuksnupKqfAnyzOacW9XqOjmEdvDhbQ/eR8Z+iPrTvftMpezQn8AUHje+hDx60UfDzB/qTbTBDYCjb1XfXgAkJ5SuuMbP1SVuy4/zylCF+muMO/iIXcdbStINcGTNEskypAmsCb4BW8eZCll+K0JAa0q1laiXlBpCeIaiUGbPEsW0aSrvA4rQsDqrUBVYtrwgy4zuazkOdQpt4dVC2VOwO683lpuMIF8equSgj37qmgCTUjDhfzOe4y2kAuJBgLYUC3nKUbiUyjGAbzdNAeO+GJrqowN3F2/tVIoKIZ8VreFJwIE28jE76iYZkB18qEC3R1TL7B49fejpY1O9UNPMEaaeLy2pSwpem/hBswnpky5qx5MOA7N+VLmzqnvHqdMlqYUmYc5wadNVq+idDQ8ygw97yqqIQxCb2CmDCHxswM+rYBYfQmwhcD0EJnh6v55vrm5gLldAvX7y8fNujmj2sPRv2lul+eqjvmQwljW90FL9WNAME2GO1/X6PxEwl1dVriuiDZJWoZ3hGOPsFI1xcxfeGFrqXwsBhOsYcZiPTwGyDRFNLPM9TPswGwmgL0XEH88YT4uVX3y8G8npr7QYKGQTIgzo4I9GyATw2hHBsQ50dOqCbfG8LF1DC26+nx4fIIoTswGvrRgAimiL5xobGpDpCjIOoU94boBwaV+8EawWfo5rP1P4I6Cu8=',validate=True)); assert hashlib.sha256(p).hexdigest()=='be217b66c29bc33a0401ad28347e4121f5774fcf4a78e466f71fa7d9135b34e5'; sys.stdout.buffer.write(p)" | bash -euo pipefail
       - name: Publish separate V0.2.144 native observers
         run: |
           set -eu
@@ -6271,60 +6021,7 @@ jobs:
           PY
       - name: Verify and add immutable V0.2.145 runtime
         run: |
-          set -eu
-          python3 - <<'PY'
-          import hashlib, pathlib, stat, zipfile
-          root = pathlib.Path('site')
-          destination = root / 'versions/v0.2.145'
-          archive = pathlib.Path('candidates/v0.2.145/candidate.zip')
-          assert hashlib.sha256(archive.read_bytes()).hexdigest() == '74919f75074561e9e0e84465c00745bd81055a341b0afd56ac497a01a6007b33'
-          expected = {}
-          for line in pathlib.Path('candidates/v0.2.145/sha256.txt').read_text().splitlines():
-              digest, path = line.split('  ', 1)
-              assert path not in expected and len(digest) == 64
-              expected[path] = digest
-          assert len(expected) == 370
-          original = {str(p.relative_to(root)): hashlib.sha256(p.read_bytes()).hexdigest() for p in root.rglob('*') if p.is_file()}
-          assert not destination.exists()
-          with zipfile.ZipFile(archive) as z:
-              assert len(z.infolist()) == 370 and set(z.namelist()) == set(expected)
-              assert z.testzip() is None
-              for entry in z.infolist():
-                  p = pathlib.PurePosixPath(entry.filename)
-                  assert not p.is_absolute() and '..' not in p.parts and '\\' not in entry.filename
-                  assert not entry.is_dir() and not stat.S_ISLNK(entry.external_attr >> 16)
-                  assert hashlib.sha256(z.read(entry)).hexdigest() == expected[entry.filename]
-              z.extractall(destination)
-          actual = {str(p.relative_to(destination)): hashlib.sha256(p.read_bytes()).hexdigest() for p in destination.rglob('*') if p.is_file()}
-          assert actual == expected
-          assert all(hashlib.sha256((root / p).read_bytes()).hexdigest() == h for p, h in original.items())
-          assert 'V0.2.122' in (destination / 'game/index.html').read_text()
-          assert 'V0.2.123' in (destination / 'game/qa/index.html').read_text()
-          assert 'V0.2.123' in (destination / 'game/qa/equipment.html').read_text()
-          assert 'V0.2.124' in (destination / 'game/qa/attribute-growth-cache.html').read_text()
-          assert 'V0.2.125' in (destination / 'game/qa/target-search.html').read_text()
-          assert 'V0.2.126' in (destination / 'game/qa/debug-ring.html').read_text()
-          assert 'V0.2.127' in (destination / 'game/qa/debug-panel.html').read_text()
-          assert 'V0.2.128' in (destination / 'game/qa/effect-quality.html').read_text()
-          assert 'V0.2.129' in (destination / 'game/qa/damage-number-visibility.html').read_text()
-          assert 'V0.2.130' in (destination / 'game/qa/audio-settings.html').read_text()
-          assert 'V0.2.131' in (destination / 'game/qa/settings-panel.html').read_text()
-          assert 'V0.2.132' in (destination / 'game/qa/status-summary.html').read_text()
-          assert 'V0.2.133' in (destination / 'game/qa/battle-progress.html').read_text()
-          assert 'V0.2.134' in (destination / 'game/qa/battle-gold.html').read_text()
-          assert 'V0.2.135' in (destination / 'game/qa/battle-result-summary.html').read_text()
-          assert 'V0.2.136' in (destination / 'game/qa/deployment-slots.html').read_text()
-          assert 'V0.2.137' in (destination / 'game/qa/deployment-picker.html').read_text()
-          assert 'V0.2.138' in (destination / 'game/qa/deployment-flow.html').read_text()
-          assert 'V0.2.139' in (destination / 'game/qa/deployment-confirm.html').read_text()
-          assert 'V0.2.140' in (destination / 'game/qa/deployment-draft.html').read_text()
-          assert 'V0.2.141' in (destination / 'game/qa/deployment-draft-flow.html').read_text()
-          assert 'V0.2.142' in (destination / 'game/qa/deployment-committed-view.html').read_text()
-          assert 'V0.2.143' in (destination / 'game/qa/deployment-clear.html').read_text()
-          assert 'V0.2.144' in (destination / 'game/qa/deployment-clear-flow.html').read_text()
-          assert 'V0.2.145' in (destination / 'game/qa/deployment-slot-remove.html').read_text()
-          print('PASS: fixed ZIP SHA-256; 370/370 whitelist; all prior QA versions unchanged; player V122 and existing QA V123 unchanged; attribute cache QA V124 unchanged; target search QA V125 unchanged; debug ring QA V126 unchanged; debug panel QA V127 unchanged; effect quality QA V128 unchanged; damage display QA V129 unchanged; audio QA V130 unchanged; settings panel QA V131 unchanged; status summary QA V132 unchanged; battle progress QA V133 unchanged; clear QA V143 unchanged; clear flow QA V144')
-          PY
+          python3 -c "import base64,hashlib,sys,zlib; p=zlib.decompress(base64.b64decode('eNqtV99vozgQfuev8BtwKhQCJE27Xakvp1vdaZVTpZV2b1eVAQPW8au2SZOc9n+/sYGUtF3qrjYviTyfP38zHs9MOBHIIZ3R7kXR1AFy0Lt35uazadCqbZhABeZFSeMz1GLR/+ACizN0oG1GS2KwphHoerS6G/i2TE4FMW0jJVzQGgva1ABRyHNkbgnjsMLPt567cP0wMg3MkoJuyTOeBNcpTbEgj+Dz45oLEuAQzDl51OnyAi+ipTUwuozg9C7eA4Nl225BdinNQZVlo+trZK7Ctb/OVpG3CqOlT9bEIxdhuIwST67E6YXvRREOQj/2cJZGS5yE6xX2fLwEQBwEpkF2LUkESUH6f9+NrGGopDVBtNbwpJfqip0w7V6oIDuQ5vK2pELygOhLA8GnV91fAhwlbT3KMhEyz5BvK9gQC4WqIdog4ygQBKCS1FZPpfxfhmrXCPlH7vsG9D1kjKzcNELUtmDlGQ2jOVxtKf3mglktOFDCTW/JnWgsedW2ffn0UtqZ65Cha6VguddlednElvmbaSOaodal/E5mm2V/H1VJ9yb55ZId5QJYjQcKzg/Z6X6h7e9y35AONkQIHS6nsZLeHVxaZ01JpZDRQxUvTgQYa1yRiVEuHuMxpTq44JeAo8EdytHHpibKLF0jtWB76d70rF6I/LTT1O8Y2TSc7lTmqI2udEbKsI87JmFQ4cExb8pOQIiUctN1zTEFWrfFTPB+/evX4/op9UvMPQLYU8oGYrksK4B7e/fh9q+Pfw4CIXEJg3y4w0Iw9P498pfPtD7JhoPKhn7/87d5TMpTld8U6UGex3AicFlakyyAapCI7kdZOQX+ZHJOM+71HB3FPHpztIDuJ+dbQ31s7fmiVfRqzuAHCBrfoQsVt5Lw8QTzkyozi4UpYVPfZQ3OIZTntE7Jzi1EVZ7Wn6cUwY8p7vEvYiH3HW0ruGsNpnCWSSYgjeElODlrHkThJDgpiAZtNEsrMMuJcDiRpUSDbTnLlpK4yx1G61yDaqVB1eKalBpcF/O3kGWQps49ZC0Vew269bw0XOGcOHVXxYQ5W8ppTPWIA2/+jruUNnAXAow516DzZ+lGIt0oBot5OiiPHXd4V1WY6Tg7/zRiyOiSOC1rcka4jrehDl/elKkGV6TDBbq6UrzB49deR1s2e1kNHF42QsfllS5hS5N/CdNgvNBlzMrmQYNvrcuXNHVGWfU6ZejpUqYMZxqVNfTfRKjpebjQ97yqqIA2CbWC6DAH2swl1G0NwvBNhLoBiN6S7fCYqmb7YsNqoWHAxL+5ub29RBndwVT/5cMG3f5x48AEcSXH1nM5uj4UMA3IEfNKDhoItsHE8PcNGv95oa5OClznJL1CbYn3hKFPMCmo+U7N0VAMJR4Wgyn22FqR6qkDJJxC+jaJ+jY5AKIpQLUrxB5PWD63qjI8mFdTc9+f0NCfBsTFCYFqOfAPhkvHBsT6xAnZO3pD4E0NYxeYHh/4JwhV2NFQ5gbEYoro6yEaa/UAOQmiypzeEL5gkCk1WEP4d7v5bPwPpiAnMQ==',validate=True)); assert hashlib.sha256(p).hexdigest()=='76484f96c6f9c3e4e955ae11b9e23d91649da2098d50d259ae5303a221e909b7'; sys.stdout.buffer.write(p)" | bash -euo pipefail
       - name: Publish separate V0.2.145 native observers
         run: |
           set -eu
@@ -6361,61 +6058,7 @@ jobs:
           PY
       - name: Verify and add immutable V0.2.146 runtime
         run: |
-          set -eu
-          python3 - <<'PY'
-          import hashlib, pathlib, stat, zipfile
-          root = pathlib.Path('site')
-          destination = root / 'versions/v0.2.146'
-          archive = pathlib.Path('candidates/v0.2.146/candidate.zip')
-          assert hashlib.sha256(archive.read_bytes()).hexdigest() == '4d5acacd055023ac93416411c09d06314ceb575773977922248d0e49d98b5ce5'
-          expected = {}
-          for line in pathlib.Path('candidates/v0.2.146/sha256.txt').read_text().splitlines():
-              digest, path = line.split('  ', 1)
-              assert path not in expected and len(digest) == 64
-              expected[path] = digest
-          assert len(expected) == 373
-          original = {str(p.relative_to(root)): hashlib.sha256(p.read_bytes()).hexdigest() for p in root.rglob('*') if p.is_file()}
-          assert not destination.exists()
-          with zipfile.ZipFile(archive) as z:
-              assert len(z.infolist()) == 373 and set(z.namelist()) == set(expected)
-              assert z.testzip() is None
-              for entry in z.infolist():
-                  p = pathlib.PurePosixPath(entry.filename)
-                  assert not p.is_absolute() and '..' not in p.parts and '\\' not in entry.filename
-                  assert not entry.is_dir() and not stat.S_ISLNK(entry.external_attr >> 16)
-                  assert hashlib.sha256(z.read(entry)).hexdigest() == expected[entry.filename]
-              z.extractall(destination)
-          actual = {str(p.relative_to(destination)): hashlib.sha256(p.read_bytes()).hexdigest() for p in destination.rglob('*') if p.is_file()}
-          assert actual == expected
-          assert all(hashlib.sha256((root / p).read_bytes()).hexdigest() == h for p, h in original.items())
-          assert 'V0.2.122' in (destination / 'game/index.html').read_text()
-          assert 'V0.2.123' in (destination / 'game/qa/index.html').read_text()
-          assert 'V0.2.123' in (destination / 'game/qa/equipment.html').read_text()
-          assert 'V0.2.124' in (destination / 'game/qa/attribute-growth-cache.html').read_text()
-          assert 'V0.2.125' in (destination / 'game/qa/target-search.html').read_text()
-          assert 'V0.2.126' in (destination / 'game/qa/debug-ring.html').read_text()
-          assert 'V0.2.127' in (destination / 'game/qa/debug-panel.html').read_text()
-          assert 'V0.2.128' in (destination / 'game/qa/effect-quality.html').read_text()
-          assert 'V0.2.129' in (destination / 'game/qa/damage-number-visibility.html').read_text()
-          assert 'V0.2.130' in (destination / 'game/qa/audio-settings.html').read_text()
-          assert 'V0.2.131' in (destination / 'game/qa/settings-panel.html').read_text()
-          assert 'V0.2.132' in (destination / 'game/qa/status-summary.html').read_text()
-          assert 'V0.2.133' in (destination / 'game/qa/battle-progress.html').read_text()
-          assert 'V0.2.134' in (destination / 'game/qa/battle-gold.html').read_text()
-          assert 'V0.2.135' in (destination / 'game/qa/battle-result-summary.html').read_text()
-          assert 'V0.2.136' in (destination / 'game/qa/deployment-slots.html').read_text()
-          assert 'V0.2.137' in (destination / 'game/qa/deployment-picker.html').read_text()
-          assert 'V0.2.138' in (destination / 'game/qa/deployment-flow.html').read_text()
-          assert 'V0.2.139' in (destination / 'game/qa/deployment-confirm.html').read_text()
-          assert 'V0.2.140' in (destination / 'game/qa/deployment-draft.html').read_text()
-          assert 'V0.2.141' in (destination / 'game/qa/deployment-draft-flow.html').read_text()
-          assert 'V0.2.142' in (destination / 'game/qa/deployment-committed-view.html').read_text()
-          assert 'V0.2.143' in (destination / 'game/qa/deployment-clear.html').read_text()
-          assert 'V0.2.144' in (destination / 'game/qa/deployment-clear-flow.html').read_text()
-          assert 'V0.2.145' in (destination / 'game/qa/deployment-slot-remove.html').read_text()
-          assert 'V0.2.146' in (destination / 'game/qa/deployment-occupied-detail.html').read_text()
-          print('PASS: fixed ZIP SHA-256; 373/373 whitelist; all prior QA versions unchanged; player V122 and existing QA V123 unchanged; attribute cache QA V124 unchanged; target search QA V125 unchanged; debug ring QA V126 unchanged; debug panel QA V127 unchanged; effect quality QA V128 unchanged; damage display QA V129 unchanged; audio QA V130 unchanged; settings panel QA V131 unchanged; status summary QA V132 unchanged; battle progress QA V133 unchanged; clear QA V143 unchanged; clear flow QA V144 unchanged; slot remove QA V145')
-          PY
+          python3 -c "import base64,hashlib,sys,zlib; p=zlib.decompress(base64.b64decode('eNqtV9FuozgUfc9X+A1YFZoESJp2OlJfVjva1SirSiPN7IwqAw5YC9i1TZpkNf++1wZS0naoO5q8tOIeH597fbjXSKKQT5oJ36uC1SHy0bt3zvqzM6EVZ0KhAsuipMkZ4li1/0iF1Rk6UL6hJZkIxhS67qPBGv66jqSKON4kI1LRGivKaoAY5DlytkRIeCLPt9NgHsyihTPBIi3oljzjSXGd0Qwr8gg+Pz4LQAJsgqUkjzoDWeB5vHA7xkAQnN0le2BwPS8oyC6jOahyPXR9jZwoi3GK02wax9N5iNNVGM0W0WyWTlfZdBHOopQk8TJeLsPVcrmaz+fRRTYl0SpbXSRxSmJnQnacpIpkIP2/75MNE6ikNUG0tsiklRqonXK8VqgiO5AWSF5SpXlA9OUEwa9V3R4CbKVjLcp1EHLO0MwzsK4WBlVDtUHGUSAIQCWp3ZbK5L+IzKoe8o9e9w3oW0hfWb2oh5hl4TKcMEFzONpS5y2VcDkkUMJJb8mdYq4+as+7fHoofOQ4dOm4FqzXBiIvWeI6vzkeohvEAyrvtNtc73uvSqc38FdAdlQqYJ08UEi+c2fwhfLf9brODh5UCB0uh7XS2R0CWm9YSbWQPkNTL0kUBGtckUFQPzzWY0h1CCAvBVtDOlSij6wmJqxTI7USe53ecK9WiP7xofUbQdZM0p1xjlkY6GS0DO+4YlAGUx6cSFY2CkpklDtB4PQW4AHHQsn2+devx+en1C8xtwhgz6joiPVj3QGC27sPt399/LMTCMYlAvxwh5US6P17NFs80/rEDQfjhnb983fzaMpTld8M6UHvJ3CqcFm6AxdAN0hV8yNXDoE/ac6h4173aC/mMZtjBHQ/2d/t+iP3xptW0ao5g39AUP8eBtBxKw3vd3A+mTYznzsaNsxd9+AcSnlO64zsgkJV5Wn/eUoR/pjiHv8iFnLfUF7BWVswRaNM2oA0gTfBzwV7UIUPDb4gFrTxKK3CIifKl0S3Egu2xShbRpIm9wWtcwuqpQUVxzUpLbguxk9hswGb+vfgWqr2FnSrcWm4wjnx66ZKiPC3VNKE2hGH0/EzbjLK4CwUBHNpQTcbpeuJbKsYzsfpoD020pdNVWFhk+z4q5GAo0vic8FyQaRNtpENX87KzIIrtuECXU2p3pDxa28HL9ledwNflkzZpLy0JeQ0/ZcIC8YLW8ZNyR4s+Fa2fCmrN1RUr1NGU1vKTOCNRWeNZm8itMw8mttnXlVUwZiEXkFsmENr5hL6tgVh9CZC2wLEb3E7vEwV21oMrMj6JWJp2nAKZc2IwvTFBsdhFsHHxPrm9vYSbegOPhi+fFij2z9ufLicXOkb8bm+FT8UcNHQt9crfYdBsAwuI3/foP6jDjV1WuA6J9kV4iXeE4E+wSXEXB3NFR36rMbDw3CIPU5tZMZ1B4mGkHYCo3YCd4B4CDCTEInHHRbPo6bDd+HlMNyOPtSNvg5xcUJgphl8HEmdWIdYnSShx1IbCKfDQD9ghtuHsxOEmRmo66AdYj5EtK0W9WOgg5wU0ZiyDUQvBLRbu+hJYbXrUOu6LhzDd/X68+R/BJFQzQ==',validate=True)); assert hashlib.sha256(p).hexdigest()=='df07341998bcb0c4c89625d29eaae834dde734259f32078775b4afd9a1c11f19'; sys.stdout.buffer.write(p)" | bash -euo pipefail
       - name: Publish separate V0.2.146 native observers
         run: |
           set -eu
@@ -6452,62 +6095,7 @@ jobs:
           PY
       - name: Verify and add immutable V0.2.147 runtime
         run: |
-          set -eu
-          python3 - <<'PY'
-          import hashlib, pathlib, stat, zipfile
-          root = pathlib.Path('site')
-          destination = root / 'versions/v0.2.147'
-          archive = pathlib.Path('candidates/v0.2.147/candidate.zip')
-          assert hashlib.sha256(archive.read_bytes()).hexdigest() == '114f9d777f7b5bbc825fd2989ac4181275e7140ea9510f643a5b35c96b083fd9'
-          expected = {}
-          for line in pathlib.Path('candidates/v0.2.147/sha256.txt').read_text().splitlines():
-              digest, path = line.split('  ', 1)
-              assert path not in expected and len(digest) == 64
-              expected[path] = digest
-          assert len(expected) == 376
-          original = {str(p.relative_to(root)): hashlib.sha256(p.read_bytes()).hexdigest() for p in root.rglob('*') if p.is_file()}
-          assert not destination.exists()
-          with zipfile.ZipFile(archive) as z:
-              assert len(z.infolist()) == 376 and set(z.namelist()) == set(expected)
-              assert z.testzip() is None
-              for entry in z.infolist():
-                  p = pathlib.PurePosixPath(entry.filename)
-                  assert not p.is_absolute() and '..' not in p.parts and '\\' not in entry.filename
-                  assert not entry.is_dir() and not stat.S_ISLNK(entry.external_attr >> 16)
-                  assert hashlib.sha256(z.read(entry)).hexdigest() == expected[entry.filename]
-              z.extractall(destination)
-          actual = {str(p.relative_to(destination)): hashlib.sha256(p.read_bytes()).hexdigest() for p in destination.rglob('*') if p.is_file()}
-          assert actual == expected
-          assert all(hashlib.sha256((root / p).read_bytes()).hexdigest() == h for p, h in original.items())
-          assert 'V0.2.122' in (destination / 'game/index.html').read_text()
-          assert 'V0.2.123' in (destination / 'game/qa/index.html').read_text()
-          assert 'V0.2.123' in (destination / 'game/qa/equipment.html').read_text()
-          assert 'V0.2.124' in (destination / 'game/qa/attribute-growth-cache.html').read_text()
-          assert 'V0.2.125' in (destination / 'game/qa/target-search.html').read_text()
-          assert 'V0.2.126' in (destination / 'game/qa/debug-ring.html').read_text()
-          assert 'V0.2.127' in (destination / 'game/qa/debug-panel.html').read_text()
-          assert 'V0.2.128' in (destination / 'game/qa/effect-quality.html').read_text()
-          assert 'V0.2.129' in (destination / 'game/qa/damage-number-visibility.html').read_text()
-          assert 'V0.2.130' in (destination / 'game/qa/audio-settings.html').read_text()
-          assert 'V0.2.131' in (destination / 'game/qa/settings-panel.html').read_text()
-          assert 'V0.2.132' in (destination / 'game/qa/status-summary.html').read_text()
-          assert 'V0.2.133' in (destination / 'game/qa/battle-progress.html').read_text()
-          assert 'V0.2.134' in (destination / 'game/qa/battle-gold.html').read_text()
-          assert 'V0.2.135' in (destination / 'game/qa/battle-result-summary.html').read_text()
-          assert 'V0.2.136' in (destination / 'game/qa/deployment-slots.html').read_text()
-          assert 'V0.2.137' in (destination / 'game/qa/deployment-picker.html').read_text()
-          assert 'V0.2.138' in (destination / 'game/qa/deployment-flow.html').read_text()
-          assert 'V0.2.139' in (destination / 'game/qa/deployment-confirm.html').read_text()
-          assert 'V0.2.140' in (destination / 'game/qa/deployment-draft.html').read_text()
-          assert 'V0.2.141' in (destination / 'game/qa/deployment-draft-flow.html').read_text()
-          assert 'V0.2.142' in (destination / 'game/qa/deployment-committed-view.html').read_text()
-          assert 'V0.2.143' in (destination / 'game/qa/deployment-clear.html').read_text()
-          assert 'V0.2.144' in (destination / 'game/qa/deployment-clear-flow.html').read_text()
-          assert 'V0.2.145' in (destination / 'game/qa/deployment-slot-remove.html').read_text()
-          assert 'V0.2.146' in (destination / 'game/qa/deployment-occupied-detail.html').read_text()
-          assert 'V0.2.147' in (destination / 'game/qa/deployment-name-search.html').read_text()
-          print('PASS: fixed ZIP SHA-256; 376/376 whitelist; all prior QA versions unchanged; player V122 and existing QA V123 unchanged; attribute cache QA V124 unchanged; target search QA V125 unchanged; debug ring QA V126 unchanged; debug panel QA V127 unchanged; effect quality QA V128 unchanged; damage display QA V129 unchanged; audio QA V130 unchanged; settings panel QA V131 unchanged; status summary QA V132 unchanged; battle progress QA V133 unchanged; clear QA V143 unchanged; clear flow QA V144 unchanged; slot remove QA V145 unchanged; occupied detail QA V146')
-          PY
+          python3 -c "import base64,hashlib,sys,zlib; p=zlib.decompress(base64.b64decode('eNqtV21v2zYQ/u5fwW+ShkixLMkvSVMgX4YVGwoPAQq0axFQEiURk0SGpBzbQ//7jnpx5KRVmGH+koB3fPjc8eHdSRKFXNLM+EEVrA6Qi969s7afrRmtOBMKFVgWJY0vEMeq+0cqrC7QkfKMlmQmGFPoZrB6W/hrW5IqYjmzlEhFa6woq8Gl9bxE1o4ICSvycjf3Fp4frqwZFklBd+QFToLrlKZYkSfny9OaBxTgECwleeLpyQIvoqXdI3qC4PQ+PgCC7TheQfYpzYGV7aCbG2T5fpht0tVqla3iKI6T9SLK0sVmvcFJ6K/9xSoiKz+cE7yJ/Hm2DAMcxUGUbJbxfB1k6caakT0niSIpUP/n+yxjApW0JojWBpF0VD21V5bTEVVkD9Q8yUuqNA6Qvpoh+HWsu0uAo7St87IthKwL5DutW5+L1quGbAONE0EggEpS2x1UG/8ybHcNLn/pfd8AvnMZMqs3DS7ttmC1nDFBc7jaUsctlbA5BFDCTe/IvWK2vmrHuXp+KXziOnTquCas93oiL1lsW79YDqIZ4h6V91pttvN9YKXDG+nLI3sqFaDOHikE36vT+0L5r3pfLwcHMoSOV+Nc6eiOHq0zVlJNZIiwzZckCow1rsjIqBdP+RhDHT2IS8HREA6V6COrSWvWoZFaiYMOb3xWR0T/+Fj6jSBbJum+VU670dPBaBrOaccoDW16cCxZ2ShIUcvc8jxrkAD3OBZKdutfv57Wz6F/hNx5AHpKRQ+sl3UF8O7uP9z98fH3niAIlwjQwz1WSqD375G/fMH1mRqOrRq6/S/f5kmU5yy/taBHfZ7AicJlaY9UANUgUc3PVDl2/I/iHCvudY0OZJ6iOVmA97Pz7b4+cme6aBUdmwv4BwgN79CDiltp9+EE61NbZhYLS7uNY9c1OIdUXtI6JXuvUFV5Xn+eQwQ/h3jA/xMKeWgor+CuDZDCSSQtQBrDS3BzwR5V4SY4KYgBbDQJq7DIiXIl0aXEAG05iZaSuMldQevcAGplAMVxTUoDrPX0LWQZyNR9ANVSdTCA20xTwxXOiVs3VUyEu6OSxtQMOJhP33GTUgZ3ocCYSwM4fxJuADLNYrCYhoPy2EhXNlWFhUmw008jBkWXxOWC5YJIk2hDE7yclakBVmSCBbyaUr0h4tdeBy/ZQVcDV5ZMmYS8MgXkNPmbCAPEtSliVrJHA7yNKV7C6oyK6nXIcG4KmQqcGVTW0H8ToGHk4cI88qqiCtok1ApighwYI5dQtw0AwzcBmiYgeova4TFVbGfQsELjR8SSpOEU0poShalBgQuNn5OeySaaIocWB98o29u7uyuU0T18h3z5sEV3v926MPNc60H7Ug/bjwXML3oovtajEYJtMOP8eYuGb0XU1EmB65yk14iX+EAE+gSzTTuRtpM/lG/tD4vB2Pc0DKB2CuhdwrFL19hRF0PvEI0d2gaLxNMJy5fWtnH05tXY3HVU1HfU3mN9BtA2Sfjmkjqw3mNzFoTudp0hmI8NQ98aHx/4Zx5tK0J9Ye49FmOProKjobv0LmdJbLXeGcIfGPQj6K1nidViRp2Ye/NZWgdRok6UvcsSvui3n2f/AiYoejo=',validate=True)); assert hashlib.sha256(p).hexdigest()=='6c0b0459708b8c41c7daecfc3206fd34d44f6d25d74ba53840b8ffb59b80dfd6'; sys.stdout.buffer.write(p)" | bash -euo pipefail
       - name: Publish separate V0.2.147 native observers
         run: |
           set -eu
@@ -6544,62 +6132,7 @@ jobs:
           PY
       - name: Verify and add immutable V0.2.148 runtime
         run: |
-          set -eu
-          python3 - <<'PY'
-          import hashlib, pathlib, stat, zipfile
-          root = pathlib.Path('site')
-          destination = root / 'versions/v0.2.148'
-          archive = pathlib.Path('candidates/v0.2.148/candidate.zip')
-          assert hashlib.sha256(archive.read_bytes()).hexdigest() == '8d51cb9a11085b2c5d3f2dc6f0a2ec9a66f868864f98a8020536f5013a1df291'
-          expected = {}
-          for line in pathlib.Path('candidates/v0.2.148/sha256.txt').read_text().splitlines():
-              digest, path = line.split('  ', 1)
-              assert path not in expected and len(digest) == 64
-              expected[path] = digest
-          assert len(expected) == 379
-          original = {str(p.relative_to(root)): hashlib.sha256(p.read_bytes()).hexdigest() for p in root.rglob('*') if p.is_file()}
-          assert not destination.exists()
-          with zipfile.ZipFile(archive) as z:
-              assert len(z.infolist()) == 379 and set(z.namelist()) == set(expected)
-              assert z.testzip() is None
-              for entry in z.infolist():
-                  p = pathlib.PurePosixPath(entry.filename)
-                  assert not p.is_absolute() and '..' not in p.parts and '\\' not in entry.filename
-                  assert not entry.is_dir() and not stat.S_ISLNK(entry.external_attr >> 16)
-                  assert hashlib.sha256(z.read(entry)).hexdigest() == expected[entry.filename]
-              z.extractall(destination)
-          actual = {str(p.relative_to(destination)): hashlib.sha256(p.read_bytes()).hexdigest() for p in destination.rglob('*') if p.is_file()}
-          assert actual == expected
-          assert all(hashlib.sha256((root / p).read_bytes()).hexdigest() == h for p, h in original.items())
-          assert 'V0.2.122' in (destination / 'game/index.html').read_text()
-          assert 'V0.2.123' in (destination / 'game/qa/index.html').read_text()
-          assert 'V0.2.123' in (destination / 'game/qa/equipment.html').read_text()
-          assert 'V0.2.124' in (destination / 'game/qa/attribute-growth-cache.html').read_text()
-          assert 'V0.2.125' in (destination / 'game/qa/target-search.html').read_text()
-          assert 'V0.2.126' in (destination / 'game/qa/debug-ring.html').read_text()
-          assert 'V0.2.127' in (destination / 'game/qa/debug-panel.html').read_text()
-          assert 'V0.2.128' in (destination / 'game/qa/effect-quality.html').read_text()
-          assert 'V0.2.129' in (destination / 'game/qa/damage-number-visibility.html').read_text()
-          assert 'V0.2.130' in (destination / 'game/qa/audio-settings.html').read_text()
-          assert 'V0.2.131' in (destination / 'game/qa/settings-panel.html').read_text()
-          assert 'V0.2.132' in (destination / 'game/qa/status-summary.html').read_text()
-          assert 'V0.2.133' in (destination / 'game/qa/battle-progress.html').read_text()
-          assert 'V0.2.134' in (destination / 'game/qa/battle-gold.html').read_text()
-          assert 'V0.2.135' in (destination / 'game/qa/battle-result-summary.html').read_text()
-          assert 'V0.2.136' in (destination / 'game/qa/deployment-slots.html').read_text()
-          assert 'V0.2.137' in (destination / 'game/qa/deployment-picker.html').read_text()
-          assert 'V0.2.138' in (destination / 'game/qa/deployment-flow.html').read_text()
-          assert 'V0.2.139' in (destination / 'game/qa/deployment-confirm.html').read_text()
-          assert 'V0.2.140' in (destination / 'game/qa/deployment-draft.html').read_text()
-          assert 'V0.2.141' in (destination / 'game/qa/deployment-draft-flow.html').read_text()
-          assert 'V0.2.142' in (destination / 'game/qa/deployment-committed-view.html').read_text()
-          assert 'V0.2.143' in (destination / 'game/qa/deployment-clear.html').read_text()
-          assert 'V0.2.144' in (destination / 'game/qa/deployment-clear-flow.html').read_text()
-          assert 'V0.2.145' in (destination / 'game/qa/deployment-slot-remove.html').read_text()
-          assert 'V0.2.146' in (destination / 'game/qa/deployment-occupied-detail.html').read_text()
-          assert 'V0.2.148' in (destination / 'game/qa/deployment-status-filter.html').read_text()
-          print('PASS: fixed ZIP SHA-256; 379/379 whitelist; all prior QA versions unchanged; player V122 and existing QA V123 unchanged; attribute cache QA V124 unchanged; target search QA V125 unchanged; debug ring QA V126 unchanged; debug panel QA V127 unchanged; effect quality QA V128 unchanged; damage display QA V129 unchanged; audio QA V130 unchanged; settings panel QA V131 unchanged; status summary QA V132 unchanged; battle progress QA V133 unchanged; clear QA V143 unchanged; clear flow QA V144 unchanged; slot remove QA V145 unchanged; occupied detail QA V146')
-          PY
+          python3 -c "import base64,hashlib,sys,zlib; p=zlib.decompress(base64.b64decode('eNqtV99v2zYQfvdfwTdJQ6RYP6zYSVMgL8OKDYWHAAXatQhoiZKISSJLUontof/7jpTkyEnqMMP8koB3/Pjd8ePdSRKFfNLN+E5VrI2Rj969c9afnRltOBMKVVhWNd2cIY5V/49UWJ2hPeUFrclMMKbQ9WgN1vDXdSRVxPFmOZGKtlhR1oKL8TxHzj0RElbk+f08iIIwWTozLLKK3pNnOBluc5pjRR6dzw9rAVCAQ7CU5JFnICscLVJ3QAwEwfndZgcIrucFFdnmtARWroeur5GzzBdhtlnhMJwvF5soW+RxEeVZWsxxRLIVTtNimS6XaVKslng5j+aLOC0W8zDGYV5Eq9CZkS0nmSI5UP/nx6xgAtW0JYi2FpH0VAO1VY7XE1VkC9QCyWuqNA6Qvpwh+PWs+0uAo7St93IdhJwzFHrGbciF8Woh20DjQBAIoJq0bg9l4k8Ts2t0+Uvv+wbwvcuYWb1pdDHb4ovVjAlawtXWOm6phMshgBpu+p7cKebqq/a8y6eXwk9ch04d14T13kCUNdu4zi+Oh2iBeEDlnVab6/0YWenwJvoKyJZKBaizBwrBD+oMvlD+q943yMGDDKH95TRXOrp9QNuC1VQTGSM0+ZJEgbHFDZkY9eIhH1OofQBxKTgawqESfWQtMWYdGmmV2Onwpmf1RPSPT6XfCbJmkm6NcszGQAejaXiHHZM0mPTgjWR1pyBFhrkTBM4oAR5wLJTs179+PawfQ7+E3HsAek7FAKyXdQUIbu8+3P7x8feBIAiXCNDDHVZKoPfvUZg+4/pEDXujhn7/87d5EOUxy28GdK/PEzhTuK7diQqgGmSq+5kqp47/UZxTxb2u0ZHMYzQHC/B+cr471EfunS5aVc/mDP4BQuM7DKDiNtp9PMH5ZMpMFDnabRq7rsElpPKctjnZBpVq6uP68xQi/jnEd/w/oZDvHeUN3LUFUnISSQuQbuAl+KVgD6ryM5xVxAJ2cRJWYVES5UuiS4kFWnoSLSebrvQFbUsLqAsLKI5bUltgLU/fQlGATP3voFqqdhZwq9PUcINL4rddsyHCv6eSbqgdcDw/fcddThnchQJjKS3gwpNwI5BtFuPoNByUx076smsaLGyCPf00NqDomvhcsFIQaRNtYoNXsjq3wFrYYAGvrlZviPi118FrttPVwJc1UzYhX9gCcpr9TYQF4tIWsajZgwXeyhYvY21BRfM6ZDK3hcwFLiwqaxK+CdAy8iSyj7xpqII2CbWC2CDH1sg11G0LwORNgLYJWLxF7fCYGnZv0bAS60fEsqzjFNKaE4WpRYFLrMU/1DoYfNTLr4pDk4OvlPXN7e0lKugWvkS+fFij299ufJh6rvSofa7H7YcKJhg9Fl/p4QjBNphy/rxB49ci6tqswm1J8ivEa7wjAn2C6cbMpGb2hwKu/WExnvoexgFk5oDBJZm69K0d9a19cFhMHUyLReLxhPS51bSOwXwxNfc9FQ09dfBYHgGYNglfXVIHNnisjoLQ/a43xPOpYexc0+Pj8MjDXBAaSvPgEU09+hqOxv4yuBwl0ai9NyQvGPQzGKxHidVyRr2cB/NRWkdZol6Wg0sK3/Trz7N/AVQTe3g=',validate=True)); assert hashlib.sha256(p).hexdigest()=='7a61e47cfc07f35f365e2749ce176037ddd51d3be387416d354e219e109e7f8c'; sys.stdout.buffer.write(p)" | bash -euo pipefail
       - name: Publish separate V0.2.148 native observers
         run: |
           set -eu
@@ -6640,6 +6173,12 @@ jobs:
       - name: Publish separate V0.2.149 native observers
         run: |
           python3 -c "import base64,zlib; print(zlib.decompress(base64.b64decode('eNqllc1u2zgQx+9+CqEXy4Dj8HNIBs075LCXnooZclhra1uGpCQtFn33Hcn2bosCwS6ik0TNx2/+Qw5Hnpo7fl6dv0/7/mSbu+bjx/XTp/WqDv2xOeO0P3TUdMdzP0zNk3yuru97HOdfq/5QmsflT7seu4nvX3gYu/403r+ondlpF9eb1Ylf3zZKYjTuUYwOeKSCDT3cMuxk3XhoabPb87fSfeFxajerrvBp6qaOR3H6a9XIQ+tYvM6UUGsVPZnsi62mZKgKDeeEADVCjOBqihiVUd5C9Upb1KWapNcPEsQHRwaQNaVcLWZIxiZ26DIWlSEnMApVSLZCcaYQSmCvkWqyVmHI6+2VpoSoU8waqrOSRTkJB2BdqFVlb6jUoIoxasmqc84UqrYGUxD44qIiFYvAUXIR2GcBCF6i/1hJ6cPPla9ftPZ3PY08iLL3t5fdfjoeJHq7tqi00wFsjNFgKS6wLc5hIU0OgQIn75JnS2Qwa4PBpOzQ5OIsBRfW2+b9MTbbN2H/HC+oyZfgc5jldir4GIpPs4YGSNUQI5VojXQQHOoqSdj5ZFgFjVG6lmZUaVxUbF21mZS4RqyWQBptKGqxcRyoFs2eIoBB5SxYK80IgooJ4s+o6Y5wmg78lrxJCi26ACiXnLbBRiOBo3LSxRwLST4twCXFoJKuGTHFCljAswP0i7zvjvHfmG8ql8CIRpsSXILEAJh8jAolFLtglM2Gi/QiSw7nrKpIJso5SjkyZ1g2hJwG6TJRIo3FxpoSxozGgYBJl8Bpl8mLuErnJMEKyLYAk6rsfuv8T8TG3ogHPjCOb6odVU4uZ3BQq05kWSs5ZiKInMIqs0RFOUc1mFJ8ULJLmDhqcLKpyKrgeGZ/d4z/x35V3agcwVMuhnxEY0LMJnCpNWJWBEFp4IqidXRkySSffJV9ao3XlMnpmVxVCKYqD0nnaDlbadt8JoqWqSHzSnaE8SakVMhQ4gI1SFOBZB4aKQNn8h+r2g+N4G6b9jx0/bBtJhy+8LRpulNznS47GdTHsd08LIWO/fOQWSZOO0/8+9l5sxsYy2f6PrGYLVY4SsFTIyO7vThsmsfHZknR4Kk0p35q2vk2uAbgb9043ZwLTvMNcHFcVro6m+34VMbXTi6PDyLkhyvQ/MxV4LahmfrfC+FX8NtzRZuT7HL/fJpaXOD0L1ZXhsVq4PMBM7dzht/Kmy0W/4twy+8qnv8Ud1nZnXEQrt3xa+mG9vIxPv4xPPO2WYr/3H9dPjdX+9dB6K+aLjlWT59WfwMwrzC3')).decode(),end='')" | bash -euo pipefail
+      - name: Verify and add immutable V0.2.150 runtime
+        run: |
+          python3 -c "import base64,zlib; print(zlib.decompress(base64.b64decode('eNqtV11v2zYUffev4JukIVJsSXbspCmQl2HFhsJDgALtWgSUREnEKJEhKcf20P++S304cpI6TFG/JOA9PDz38vCSUkQjnzQTsdMlryPko3fvnPVnZ0IrwaVGJVYlo8kZElh3/yiN9RnaU5FTRiaSc42uh2iwhr+uo6gmjjfJiNK0xpryGiAt8hw5GyIVjKjzzTQIg9l86kywTEu6Ic94UlxnNMOaPILPD2MBSIBFsFLkUWegShzOF27PGEiCs7tkBwyu5wUl2Wa0AFWuh66vkZOv8CKJ0jQh6XS2WC0xxnEcRjhZ5SkOp9kKT1dxiFeLFcbZMgsjspoBEC/CxXyeX+TOhGwFSTXJQPp/3yc5l4jRmiBaW2TSSQ30VjteJ1STLUgLlGBUGx4QfTlB8OtUd5sAS5lYh3IdhJwzNPNaWF+LFlVDtUHGQSAIQIzUbkfV5r+I21kD5B8z7xvQd5ChsmbSAGmnRcv5hEtawNYyk7fS0hWQAIOd3pA7zV2z1Z53+XRTxIntMKUTRrCZG8iC8cR1fnM8RHMkAqrujNtc7/ugyqQ38ldAtlRpYJ08UEi+d2fwhYrfzbzeDh5UCO0vx7Uy2e0DWuecUSNkyLCtlyIagjWuyChoBg/1GFPtA8hLw9KQDlXoI69JGzapkVrLnUlvvFYnxPzE2PqNJGuu6LZ1TjsxMMkYGd5hxqgMbXlwojhrNJSoVe4EgTNYQAQCS6268a9fD+PH1C8xdwhgz6jsic2w6QDB7d2H278+/tkLBOMSCX64w1pL9P49mi2eaX3ihn3rhm7+87N5MOWxym8t6d6sJ3GqMWPuyAXQDVLd/MiVY+BPmnPsuNc9Ooh5zOYQAd1P1nf7/ii8002r7NScwT8gaDiHAXTcysCHFZxPbZsJQ8fAxrmbHlxAKc9pnZFtUOqKHfefpxTRjynu8S9iIfcNFRXstQVTfJLJGJAmcBL8QvIHXfopTktiQTs/SauxLIj2FTGtxIJtcZItI0lT+JLWhQXVhQWVwDVhFlzL07uQ52BT/x5cS/XOgm51WhqucEH8uqkSIv0NVTShdsTR9PQeNxnlsBcagoWyoJudpBuIbKsYhafpoD02yldNVWFpk+zpo5GAoxnxheSFJMom29iGr+Ass+Ca23CBrobpN2T82ukQjO9MN/AV49om5QtbQkHTf4m0YFzaMuaMP1jwrWz5Ul7nVFavU8ZTW8pM4tyis8azNxFaZh6H9plXFdVwTUKvIDbMkTUzg75tQRi/idC2APO3uB0OU8U3FhdWbH2IeJo2gkJZM6IxtWhwc2tnMbIhzFfwpfgSq4AbDj5R1je3t5cop1v4DPnyYY1u/7jx4clzZd7Z5+at/VDC88W8ia/MywjBNHji/H2Dhk9F1NRpieuCZFdIMLwjEn2Cp037IG0f/tC9DR4GozH28BZA7SOgh8RjSHevo+5e7wHzMaC9X5F8XGHxPNreG334YhzuLlTUX6g9YnlE0N6R8MmlTGI9YnWUhLnsukA0HQeGa2u8fDQ7QrQ3Eer7co8Ix4iugaPhcukhR0Vsrd4F4hcC5gz00aPCGi+jzst9+KisgydR58kesoAP+vXnyf9iB3rs')).decode(),end='')" | bash -euo pipefail
+      - name: Publish separate V0.2.150 native observers
+        run: |
+          python3 -c "import base64,zlib; print(zlib.decompress(base64.b64decode('eNqllc1u20gMx+9+CqEXy4DjzPcMg+Ydcuilp4Kc4dRqbcuQlKTFou++lOzspigQ7CI6SSMO+eOfHM7IU3PDj6vzz2nfn2xz03z8uH74vF7VoT82Z5z2h46a7njuh6l5kM/V9X2P4/xr1R9Kc7/8addjN/HtEw9j15/G2ye1MzvtYL1Znfj5TSOvxGjcoxgd8EgFG7p7ibCTdeNDS5vdnn+U7iuPU7tZdYVPUzd1PMqmv1aNPLT20ZEJyJogV4s5gLHADl3GonLIEIxCFcHWUJwphBnQa6QK1iqMeX0nTipgIJszcVY6QEJE54xFgprRqAKowBmEAIglFWMZtBhiMMH7Gut6e6XRWZzEqq0Yx+SpuKRIpaK0JXApsM8CFv0lqo7IRkddqqkcfYnaZZ/Q2qQkCTK1OJAl8f5rJakPrzNfP2ntb3oaeRBlb19edvvpeBDv7dqi0k7HYFNKBktxkW1xDgtpcpJuZPAOPFsig1kbjAayQ5OLsxRdXG+b9/vYbN+E/TYuqFK5pNi6ajOpUF3Cail4pQ0ljQyOI9Wi2VMKwaByNlgbVYkSRoqSZlRdSgjeWPJO22JFeim20whSAgep+BQ5gakZrJJwsSZpjhhTVblUDek1KtwQTtOB35IXJNGiJaZyIBGjTUbgknISLycJzVFXCAVSVKCljRBSDViCZxfQL/K+28d/Y76qLHmLeJEISGOxqQJgkvZ2QZxSScFJr4l8NiidoVgoQUoajJwB0dX5pSG04CarrTICxzMzZY4AtSRQATXKCVCWWTk5lykxxMwevPZSKun3V8TGvhAPfGAc31Q7qQwu5+BClWKRZa0gZRFEjnKVgaOkoLpGU4qPKjhk4qSDiz6TVdHxzP5uH/+P/aq6qiGaqnwAnZPlbL2cJVG7aBkPMrCkmsYbUbCQIeASakQZLOTJGEHAmTwoO7drCoaJGFOSb599NgpipJykSyxX70z0Mm2C0Wb2llhnxZktzuS/VrUfGsHdNu156Pph20w4fOVp03Sn5jpddjKoj2O7uVsSHfvHIbNMnHae+Lfz5s1uYCxf6OfEYrZY4SgJT42M7PayYdPc3zdLiAZPpTn1U9POt8HVAf/oxullc8FpvgEuG5eVrs5mOz6V8bmTy+ODCPnhCjQ/cxa4bWim/vdC+B385bmizUF2uX88TS0ucPo3qyvDYjXw+YCZ2znCH+nNFsv+i3DL7yo7/0nusrI74yBcu+P30g3t5WO8/zQ88rZZkv/Sf18+N1f750Hor5ouMVYPn1d/AwwJMOo=')).decode(),end='')" | bash -euo pipefail
       - name: Publish separate V0.2.144 capture diagnostic
         run: |
           python3 - <<'PY'
@@ -6716,6 +6255,19 @@ jobs:
           assert not dst.exists()
           payload = zlib.decompress(base64.b64decode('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', validate=True))
           assert hashlib.sha256(payload).hexdigest() == '4f9cffee1954f67de21a99a5c0ebb02a566624450f921011c2a8ece00ea3face'
+          dst.parent.mkdir()
+          dst.write_bytes(payload)
+          PY2
+      - name: Publish separate V0.2.150 capture diagnostic
+        run: |
+          python3 - <<'PY2'
+          import pathlib, base64, hashlib, zlib
+          q = pathlib.Path('site/versions/v0.2.150')
+          assert hashlib.sha256((q / 'game/qa/deployment-level-sort.html').read_bytes()).hexdigest() == '32c3e3655d583ca0ba134bc55c59adcc84a20a13a78ef528bc35c482aeba3776'
+          dst = q / 'v150-capture-probe/index.html'
+          assert not dst.exists()
+          payload = zlib.decompress(base64.b64decode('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', validate=True))
+          assert hashlib.sha256(payload).hexdigest() == 'c6899d1fd647bece8720f4b28245b39eff24a19d7086dc4552db64f934085836'
           dst.parent.mkdir()
           dst.write_bytes(payload)
           PY2
