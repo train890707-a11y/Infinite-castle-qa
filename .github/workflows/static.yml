@@ -3925,371 +3925,71 @@ jobs:
           PY
       - name: Publish separate V0.2.139 native observers
         run: |
-          set -eu
-          python3 - <<'PY'
-          from pathlib import Path
-          import hashlib
-          old = Path('site/versions/v0.2.138')
-          new = Path('site/versions/v0.2.139')
-          sha = lambda b: hashlib.sha256(b).hexdigest()
-          identities = {
-              b'21448ceaceea542742ea5288df5f828bf81401e7cfd88559517117203cd0c828': b'c61e3592953e2e0cadff0ee09abdaa67fb586bfebff80beeaa7b720e3b73b3ac',
-              b'ef223bbac0a3aa045279d8152949b28904f52b37': b'fe25aa9e616a581d390b4631e58080ea882443a3',
-          }
-          entries = {
-              'v115-observer/observer.html': ('3a01417638882add47e3d44adb1b4a6b7e95495e3bb2ac12a729c4a2cd43b747', '3a01417638882add47e3d44adb1b4a6b7e95495e3bb2ac12a729c4a2cd43b747'),
-              'v115-observer/observer.js': ('006394b64ae02515d85f05f8c1099117482bd1cfa9af47972860931bcc7660cc', '27ea1612b24f22e6c9be5adfe02e8a9db63ff685d5e851fab58abcbf32be6416'),
-              'v119-battle-observer/observer.html': ('99c4d1d660494137382866804d48c8db4e71f96d987091fcaa98f6ad65e46a57', '99c4d1d660494137382866804d48c8db4e71f96d987091fcaa98f6ad65e46a57'),
-              'v119-battle-observer/observer.js': ('9e36fe72b64ddaabaf4e7b8645d4b96201a8dbff8b894840ca555fbb2fa914c6', '89f13b8135daceb6b6fb3bd188e0f2d137be6de721095b5535d9af918b5dffc5'),
-              'v123-battle-release-observer/observer.html': ('80c94cc646ff19b3e1098ccaa51af149087f1f72dd57064aebe816475cb3074e', '80c94cc646ff19b3e1098ccaa51af149087f1f72dd57064aebe816475cb3074e'),
-              'v123-battle-release-observer/observer.js': ('95ee1257725f03928eadaa58241e5cb2c5ff11cdb3843c7de8b721b9b06afb7c', '177585e0f56eff800dbeb9aeea3721eaf2709d2a291eda2d8ccb66cf64059c3a'),
-          }
-          for rel, (prior, target) in entries.items():
-              source = (old / rel).read_bytes()
-              assert sha(source) == prior and not (new / rel).exists()
-              data = source
-              if rel.endswith(".js"):
-                  for a, b in identities.items():
-                      assert data.count(a) == 1
-                      data = data.replace(a, b)
-              assert sha(data) == target
-              f = new / rel
-              f.parent.mkdir(parents=True, exist_ok=True)
-              f.write_bytes(data)
-          PY
+          set -o pipefail
+          python3 -c "import base64,hashlib,sys,zlib; p=zlib.decompress(base64.b64decode('eNqlVdtu20gMffdXCH2xDDjO3DiXoPmHPPSlTwU5w6nV2pYhKUmLRf99KcXeTVEg2EXmRZc5JA8POZyRp+aGH1fnn9O+P9nmpvn4cf3web2qQ39szjjtDx013fHcD1PzIJ+ry/sex3lr1R9Kc7/stOuxm/j2iYex60/j7ZPamZ22cb1Znfj5bVAS0LhHAR3wSAUburtG2Ml/A76lzW7PP0r3lcep3ay6wqepmzoexeivVSOL1kY7FzNjZkZwJjgjTxNjqVCjiVSjdkpzyLXECJBAB62DUTYXlQWwvhMn2Wu2kEwCy4ZVxlKrYlYJhRj6UAmip8pUa1QkkTCQ+GBLwZLFvN5e2HA1xhJhVmgRlQMTUokaTHKJTEzKVTBkwxK1sgHExF57hKiLTYqct5ohqqgYYzTOWbTi/ddKUh9eZ75+0hpuehp5EGVvry+7/XQ8iPd2bVFpp4O3UfxgKS6wLc5hIU0OPQVO4BJIDmQwa4PBpOzQ5OIkLRfW2+b9PjbbN8l+GxeqSnmbHHmHrAxoKBGqkvJlrVKSarloqOhcMWF1IQUTvUpWU87Be5XzTNUERu21IeOkBuxzIgapo3jkiKmQt7X6CAU4gq4oFUXKVK0h9k7711TTDeE0HfgteZMkWnSR+C45bYOVXvI+KlekHWMhx0HX5EuKQSVdsxQ6Vo/FAzsp9yLvu338N84XlRNbXzkY0blIV5NoyYGid1AcJW+URokpHU4xuejkFABAlcqK7tplPzOOqWpLUVsocuLIk69kpTYxsqqmSA6iZpEgUjkgAMFJzZKOBHKkMrxibOyV8cAHxvFNtaPKyeXsna9VJ7Is/mMWQUBj1S6pGKquwZQCQc19RBy1dwEyWRUcL9zf6+P/cb+qDszaQAhGetomExlFfJCjLec8k8kgbHQuZKOzORSOMlk0JVIeK4Wlt3UIEEEUBs/zBFKFmBLKHLKCZaxG+qMYNElzQVMkK/I+V+8UpGxxZv5rVfuhEbrbpj0PXT9smwmHrzxtmu7UXKbLTgb1cWw3d0uiY/84ZJaJ084T/3Y23uwG4f+Ffk4ssAWFoyQ8NTKy2xeDTXN/3ywhGjyV5tRPTTvfBhcH/KMbp6txwWm+AV4Mlz9dnWE7PpXxuZPL44MI+eFCaF5zFrhtaGb974XwO/HrulCbg+xy/3iaWlzI6d9QFw4LauDzQRq7nSP8kd6MWOxfhFu2q1j+k9zLn90ZB+G1O34v3dC+fIz3n4ZH3jZL8l/678vn5oJ/HoT9RdMlxurh8+pvscc0iw==',validate=True)); assert hashlib.sha256(p).hexdigest()=='46229e2dbf171b43da2bfcd1955ba7113b1434a082d51c96d587dd13c36ed78c'; sys.stdout.buffer.write(p)" | bash -e
       - name: Verify and add immutable V0.2.140 runtime
         run: |
           python3 -c "import base64,hashlib,sys,zlib; p=zlib.decompress(base64.b64decode('eNqtV01v2zgQvetX8CZpESmW5Y84aQrksthiF4UXAQq02yKgpZFErCwxJJXYLvrfd0hJjpy0CreoLzY4j49vhsNHWoIiATQO36uirmISkDdv3PVH12FbXgtFCiqLkm3OCKeq/SEVVWfkwHjGSnBEXSty3UfDNX57rmQKXN9JQSpWUcXqCiEGeU7cBxASR+T5wySchtFs4jpUJAV7gBc8Ca1SllIFT+Dz41iIEnARKiU86QxlQafzhdcxhgJoerfZI4Pn+2EBu5TlqMrzyfU1cdMonS8hgtlqEqVplEUrGqcQLSN6AavVMothsYmyFYUkjqKL5SSJ4jiic7qc0gUC564DOw6JghSlf/3mZLUgJauAsMoik1ZqqHbK9VuhCnYoLZS8ZErzoOhLh+CnVd1uAi6lYy3Kcwlxz0jkG1hXC4OqsNoo4ygQBZASKq+lMvkvZmZWD/lHz/uC9C2kr6ye1EPMtHg+d2rBctzaUuctlfA4JlDiTj/Anao9vdW+f/l8U/jIdujScS1Yzw1FXtYbz/3N9QnLCA+ZvNPd5vnfelU6vUF/hbBjUiGr88gw+a47w0+M/67nde3gY4XI4XJYK53dIWRVVpdMC+kzNPWSoDBY0S0MgnrwWI8h1SHEvBQujekwSd7XFZiwTg0qJfY6veFarRD94cPWbwSsa8l2pnPMxFAno2X4xxmDMpjy0I2sy0ZhiYxyNwzdvgV4yKlQsh3//Pk4fkr9PeYWgewpEx2xHtYOEN7evbv96/2fnUBsXBDYD3dUKUHeviXR4oXWZ91wMN3Qzn95No9NearyiyE96PUETRQtS2/QBegGiWp+1JVD4E8257DjXu/RXsxTNscI6n62vtf5I/fHTato1ZzhDxTUn8MQHXer4f0K7gdjM9Opq2HD3LUH51jKc1alsAsLtS1P/ec5Rfxjinv6i1jgvmF8i3ttwTQbZdINyDZ4EoJc1I+qCBKaFGBBOx+lVVTkoAIJ2kos2BajbClsmjwQrMotqJYWVJxWUFpwXYzvQpZhmwb32LVM7S3oVuPS6JbmEFTNdgMieGCSbZgdcTwZ3+MmZTXuhcJgLi3oolG6nsi2ivF0nA7tsZGBbLZbKmySHT8aG+zoEgIu6lyAtMl2ZsOX12VqwTW34UJdTan+R8avnQ5e1nvtBoEsa2WT8tKWkLPkXxAWjBe2jFlZP1rwrWz5krrKmNi+Tjmb2FKmgmbfdVaOFoRvyPXN7e0lydgO34mf3q3J7R83Ad5JV/ohdK4fQ48F3i/60XKlry6C0/AO+vuG9G950lRJQasc0ivCS7oHQT7g3WNeDOZlhsdL43EwHmKPZk2MS3eQ2RDSGi9pjbcDzIcAY4BEPK2weBk1B7sLL4fh1vFI53gd4uKEwJgYvomlTqxDrE6S0G7UBuLJMND7ynD5ODpBGKsg3cHpENMhoj1hpD/9HSQ+TbHfaKJ7sYOcJFHB4xDWtViHXOG/qPVH5z8UBKFP',validate=True)); assert hashlib.sha256(p).hexdigest()=='74a2c2ed61d8022b6c68d8600bdbe60e086084566e8523d1b98a2eb9472187da'; sys.stdout.buffer.write(p)" | bash -euo pipefail
       - name: Publish separate V0.2.140 native observers
         run: |
-          set -eu
-          python3 - <<'PY'
-          from pathlib import Path
-          import hashlib
-          old = Path('site/versions/v0.2.139')
-          new = Path('site/versions/v0.2.140')
-          sha = lambda b: hashlib.sha256(b).hexdigest()
-          identities = {
-              b'c61e3592953e2e0cadff0ee09abdaa67fb586bfebff80beeaa7b720e3b73b3ac': b'd1d57e1e4901dd1f19a3de171a8e997f3e6b1f9aec311870c1331a5a72a63de5',
-              b'fe25aa9e616a581d390b4631e58080ea882443a3': b'bad49b2828d88ab06f86f5a390549dd7c9d77b6f',
-          }
-          entries = {
-              'v115-observer/observer.html': ('3a01417638882add47e3d44adb1b4a6b7e95495e3bb2ac12a729c4a2cd43b747', '3a01417638882add47e3d44adb1b4a6b7e95495e3bb2ac12a729c4a2cd43b747'),
-              'v115-observer/observer.js': ('27ea1612b24f22e6c9be5adfe02e8a9db63ff685d5e851fab58abcbf32be6416', 'e4403cdf3239476de7bf41955e5f9a5177ec8798a868a5f9d6c112679fd8fae2'),
-              'v119-battle-observer/observer.html': ('99c4d1d660494137382866804d48c8db4e71f96d987091fcaa98f6ad65e46a57', '99c4d1d660494137382866804d48c8db4e71f96d987091fcaa98f6ad65e46a57'),
-              'v119-battle-observer/observer.js': ('89f13b8135daceb6b6fb3bd188e0f2d137be6de721095b5535d9af918b5dffc5', '4c10fb1508ad8bfc1157cd14078779309c85ad2c515b531cd8eb62f548307bbc'),
-              'v123-battle-release-observer/observer.html': ('80c94cc646ff19b3e1098ccaa51af149087f1f72dd57064aebe816475cb3074e', '80c94cc646ff19b3e1098ccaa51af149087f1f72dd57064aebe816475cb3074e'),
-              'v123-battle-release-observer/observer.js': ('177585e0f56eff800dbeb9aeea3721eaf2709d2a291eda2d8ccb66cf64059c3a', '4cfa7dbb53a6e32da3ecabc7e7a51b9233f97e20f86fa260d174a39d698e2b4d'),
-          }
-          for rel, (prior, target) in entries.items():
-              source = (old / rel).read_bytes()
-              assert sha(source) == prior and not (new / rel).exists()
-              data = source
-              if rel.endswith(".js"):
-                  for a, b in identities.items():
-                      assert data.count(a) == 1
-                      data = data.replace(a, b)
-              assert sha(data) == target
-              f = new / rel
-              f.parent.mkdir(parents=True, exist_ok=True)
-              f.write_bytes(data)
-          PY
+          set -o pipefail
+          python3 -c "import base64,hashlib,sys,zlib; p=zlib.decompress(base64.b64decode('eNqlVU1vGzkMvftXDHqxDTiOqG8FzX/IYS89FaRI1bN17GBmkrRY9L8vZ+LstigQ7CI6zUiP5OMTSY0ydVfyuHr4Ph3OJ9dddR8/ru8+rVdtON93Dzgdjj11/f3DeZi6O/1dXb4POM5Hq/ORu9vlZLMe+0mun2QY+/NpvH4ye7sHV9bb1Ume3wR5o6DxgAo64j0xdnTzGmGv+zbEDW33B/nG/RcZp8121bOcpn7qZVSjv1adLlrXCOJCsSU4sWIqcmtGxBRUnxhTo5AjNaHWsiERxETJGnGUHDms6xt1wsAhCYgvBpihQUHHAgkwSympOYkEraBUB5CTqeAcYMBkMSowrHcXNk1sQCwSIWLIwK4Y8tGBhGyyEczZeu/QLVEJ2Rey2WbOGcnElmMLqDbBF+ZUC6dEsan3HytNffg58/UTQLg60yiDKnv9+rE/TPdH9b5ZOzTgIUWXNSgy+ySOvUcmII+RkhQNE1QIsljBajKlerSVvWrj03rXvd/Hdvcm2T/HhapNghDBkvXNWom1kAS9SDFWMham6FqLOXCQHKChXilSpeYsSfQQZ6rivXGVdc8VnyJLouahhCBBLy5ASlJzKhlzzKhbHCuAjak0zg3F/ky1XBFO01Hekrdoolo2MRpfPLjk9BpjzMazzzUzeUlaMZGLlkuBVrUqcovIMYjX2ljkfbeP/8b5onIuDRxlcIGxCkWtLHLEkLOYZlnjq5qqmwVTAoWguIKtQKagPVXDzNhXMI0gmIycqamEIVXWZk45peJMqVkvztYA6sFB5ayBbAs+O5OI6k+MrXtlPMhRcHxT7Wxq8bVGH5s2JzlRjrmqIAGwgbZtTg1asqx9bKJHIckQfQqVNLCXmfu7ffw/7hfVtfBCDqpwiDKPIMMkpJNE0KnSgs3q3bJFW0AYLSsjirG26E0o1eGL6g0TkyqKUZxldFK1AZIk5U7FOtdKEmvm+YE2GobkdYxwLFkseZ6Z/1i189Ap3V23eRj687DrJhy+yLTt+lN3mS57HdT342Z7syQ6nh+HKjpxNvPEv56Nt/tBkD/T90kUtqBw1ISnTkf25sVg293edkuIDk/cnc5Tt5lfg4sD+daP06sx4zS/AC+Gy07fZtheTjw+9/p4fFAhP1wIzWvOAncdzaz/fRB+Jf66LtTmIPt6fjxNG1zIwS+oC4cFNcjDUZtjM0f4Lb0Zsdi/CLccN7X8J7mXnf0DDsprf/+V+2Hz8jPe/jE8yq5bkv98/rr8bi/450HZXzRdYqzuPq3+BpGcNgI=',validate=True)); assert hashlib.sha256(p).hexdigest()=='8cdfbb8171945a0fc5fd61ad1bfd899d5d1435ee523c30da7a125b82cb22b75d'; sys.stdout.buffer.write(p)" | bash -e
       - name: Verify and add immutable V0.2.141 runtime
         run: |
           python3 -c "import base64,hashlib,sys,zlib; p=zlib.decompress(base64.b64decode('eNqtV9Fu2zYUfddX8E3SENGRZTtR0hTIy7BiQ+EhQIF2LQxKoiRissSQVGK76L/vkpIcOVkUdphfbPAeHp57eXlIS6pQQFuH71XZ1BEK0Lt37vqz67Atb4RCJZFlxZIzxInqfkhF1Bk6MJ6zijqiaRS6GaJ4Dd+eK5miru9kVCpWE8WaGiAGOUPuAxUSRuTs4RzPcbgIXYeItGQP9AVPSuqMZUTRJ/DsOIZBAixCpKRPOrEsyXy58npGLCjJNskeGDzfxyXdZawAVZ6Pbm6QS6JlSOJ8npyTcJWHizSL6TJOCMlhPEvTPE/m9JLEy3CZp0kaJfNwvoqXURzHYXSRp65Dd5ymimYg/fsPJ28EqlhNEastMumkYrVTrt8JVXQH0rDkFVOaB0RfOQg+nepuE2ApHetQnouQe4ZC38D6WhhUDdUGGUeBIABVtPY6KpP/amFmDZC/9LxvQN9BhsrqSQPETIuWl04jWAFbW+m8pRIehwQq2OkHulGNp7fa96+ebwqf2A5dOq4F67lYFFWTeO4vro9YjjhmcqO7zfN/DKp0eqP+wnTHpAJW55FB8n134i+M/6rn9e3gQ4XQ4WpcK53dAbM6byqmhQwZmnpJqiBYky0dBfXgsR5jqgOGvBQsDekwiT42NTVhnRqtldjr9MZrdUL0h49bvxV03Ui2M51jJmKdjJbhH2eMymDKQxLZVK2CEhnlLsbu0AIccyKU7Ma/fj2On1L/G3OHAPaMiZ5YD2sHwHebD3d/fPy9FwiNSwX0w4YoJdD79yhcvdD6rBsOphu6+S/P5rEpT1V+M6QHvZ4gqSJV5Y26ANwgVe1rXTkG/sfmHHfc2z06iHnK5hgB3c/W93p/5P60aZWdmjP4AYKGc4jBcbcaPqzgfjI2M5+7GjbOXXtwAaWcsTqjO1yqbXXqP88potcp7sn/xELvW8a3sNcWTItJJt2ALIGTEBSieVRlkJK0pBa0y0laRURBVSCpthILttUkW0aTtggEqwsLqgsLKk5qWllwXU7vQp5Dmwb30LVM7S3o4mlpZEsKGtTtNqEieGCSJcyOODqf3uM2Yw3shYJgIS3owkm6gci2itF8mg7ssZWBbLdbImySnT4aCXR0RQMumkJQaZPtwoavaKrMgmtpwwW62kr9RMZvnQ5eNXvtBoGsGmWT8oUtIWfp31RYMF7aMuZV82jBF9vypU2dM7F9m3JxbkuZCZJbOOsi/CnCVzPnYGzwMl3f3t1doZzt4PX55cMa3f12G8BNd62fVzP9xHos4dbST6FrfSEimAY325+3aPiHgNo6LUld0Owa8YrsqUCf4EYz7xDz3oNDq/EwGI2xxysAGe/vIYsxpLNz1Nl5D1iOAcZWkXhaYfUyauyiD1+Mw52Pot5He8TlCYGxRnhpS51Yj4hPktAe1wWi83FgcKvx8lF4gjAGhPrj2CPmY0R3btHgKT0kOk1x2G2k97mHnCRR08cxrG/cHhnDf7P1Z+cfVFC+7g==',validate=True)); assert hashlib.sha256(p).hexdigest()=='cb209c2a6bd63ceb72f90a3f16c44eb653e1bf4eb6d2841afb9921d486414c4a'; sys.stdout.buffer.write(p)" | bash -euo pipefail
       - name: Publish separate V0.2.141 native observers
         run: |
-          set -eu
-          python3 - <<'PY'
-          from pathlib import Path
-          import hashlib
-          old = Path('site/versions/v0.2.140')
-          new = Path('site/versions/v0.2.141')
-          sha = lambda b: hashlib.sha256(b).hexdigest()
-          identities = {
-              b'd1d57e1e4901dd1f19a3de171a8e997f3e6b1f9aec311870c1331a5a72a63de5': b'a351a9f2b0a16f14cd9e59baaf51adccffb2e8a9515fcbc3b2126953999137fc',
-              b'bad49b2828d88ab06f86f5a390549dd7c9d77b6f': b'0340092c96954eee61577db6605dcf504888c000',
-          }
-          entries = {
-              'v115-observer/observer.html': ('3a01417638882add47e3d44adb1b4a6b7e95495e3bb2ac12a729c4a2cd43b747', '3a01417638882add47e3d44adb1b4a6b7e95495e3bb2ac12a729c4a2cd43b747'),
-              'v115-observer/observer.js': ('e4403cdf3239476de7bf41955e5f9a5177ec8798a868a5f9d6c112679fd8fae2', 'cd0c832445008dbc5c4cab0b6064a8414fcca0b734b0ae685cc786f1e7ac38af'),
-              'v119-battle-observer/observer.html': ('99c4d1d660494137382866804d48c8db4e71f96d987091fcaa98f6ad65e46a57', '99c4d1d660494137382866804d48c8db4e71f96d987091fcaa98f6ad65e46a57'),
-              'v119-battle-observer/observer.js': ('4c10fb1508ad8bfc1157cd14078779309c85ad2c515b531cd8eb62f548307bbc', '2b989f1fddcb36b892b6eb58470837e893096ab2febbe17a3e91f96b77a144f0'),
-              'v123-battle-release-observer/observer.html': ('80c94cc646ff19b3e1098ccaa51af149087f1f72dd57064aebe816475cb3074e', '80c94cc646ff19b3e1098ccaa51af149087f1f72dd57064aebe816475cb3074e'),
-              'v123-battle-release-observer/observer.js': ('4cfa7dbb53a6e32da3ecabc7e7a51b9233f97e20f86fa260d174a39d698e2b4d', 'c40a323a9fda04a49210d3d5cdc8f459ca9aaf20db6b7d2049fb0121d0f9b1d9'),
-          }
-          for rel, (prior, target) in entries.items():
-              source = (old / rel).read_bytes()
-              assert sha(source) == prior and not (new / rel).exists()
-              data = source
-              if rel.endswith(".js"):
-                  for a, b in identities.items():
-                      assert data.count(a) == 1
-                      data = data.replace(a, b)
-              assert sha(data) == target
-              f = new / rel
-              f.parent.mkdir(parents=True, exist_ok=True)
-              f.write_bytes(data)
-          PY
+          set -o pipefail
+          python3 -c "import base64,hashlib,sys,zlib; p=zlib.decompress(base64.b64decode('eNqlVcluG0kMvesrGrlIAmS59ioa8T/4MJecArLIinoiS0Z3204wyL8Puy1nEgxgzMB1qoXL4+NSo0zdlTyuHr5Ph/PJd1fdx4/ru0/rVRvO990DTodjT11//3Aepu5Oj6vL/oDj/LQ6H7m7XV4267Gf5PpJhrE/n8brJ7N3exvMers6yfPbQlaFxgOq0BHvibGjm1cPe713MW1ouz/IN+6/yDhttque5TT1Uy+jKv216nTRmi3HLFYCGMtsmwX0LDZbLAKQm5dEtgFK9daWbKr13mLE7DCpYFzfqBH00SI0RwZtajZUBolAiE3vudbWyElBiDa2StWTsy5B9ABgfW51vbugIeQA5IorXAqSSa2kFtGDiQGYcwXOmVJbvBofjAFXQU0FEUk25syUkolcWzShlFKNMWr9x0pDH36NfP1kbbw60yiDMnv9utkfpvujWt+sPRolOSevVhwyhyyeQ0AmSwETZVGvEMUTOazWKSNQA7rKwVMOeb3r3m9ju3sT7J/jAlVCML5y885DyIklUwsWYpSomYs2Z6klQ8GSCuoVp2o1ARkal4biZqiVTS3ehRCNKUw11lA1AZRMCliCDa1WNJR90CRLKrHWrLmxkrH6gu1XqHBFOE1HeYte0EC19jRZAYIWgdecp1RM4FCqAgiStewSg9Yc2FYRobSEnKKEhHGh9902/hvmC8uhWtPIRlOQCzWlMObK2q255AzeQC0R2VUtcoreVi5CybUYijeZqM6IHUGBZhtzJZ+ogKMkFEvIpvgsZTaTkFwTIm1C9AJzBJQz2hCa+QWx86+IBzkKjm+yXUyFUGsKqWmHkxdroGhCtThQ+xVMyYoqO9ZhMCdcSIpNIUeFaXKQGfu7bfw/7D9Zb6hNrYxiEu9YKdG6rFnrLloC532DLM7MgwJdMmxz0HnBCYo4CrzUdjCovaETitEEDOCsYc+xci0tRKgIOqqc0dlBmZ1WUyNjnWXTgCzDjPzHqp2HTuHuus3D0J+HXTfh8EWmbdefust02eugvh8325sl0PH8OFTRibOZJ/71rLzdD4L8mb5PomKLFI4a8NTpyN68KGy729tucdHhibvTeeo2829wMSDf+nF6VWac5h/gRXG56dsstpcTj8+9fh4flMgPF0DzmqPAXUcz6n8+hN+Bv64LtNnJvp4fT9MGF3D2N6kLhkVqkIcjVtnMHv4V3iyx6L8Qtzw31fwZ3MvN/gEHxbW//8r9sHk5jLd/DI+y65bgP5+/LsftRf55UPQXThcfq7tPq78B6xkzPg==',validate=True)); assert hashlib.sha256(p).hexdigest()=='f6a407e000be6a479f34b8f2dfb2235e83fd97fc76c12fda364c8697f2095fb6'; sys.stdout.buffer.write(p)" | bash -e
       - name: Verify and add immutable V0.2.142 runtime
         run: |
           python3 -c "import base64,hashlib,sys,zlib; p=zlib.decompress(base64.b64decode('eNqtV11v2zYUfdev4JukIVJsSXacpCmQl2HFhsJDgALtWgSUdCUR01dJKrE99L/vkpIcOWkVdphfbPAeHp57eXlIC5DEg85q97Jo6pB45M0be/vRtljVNlySgoqiZPEZaansfwhJ5Rk5sDZjJVi8aSS5GaP+Fr8dWzAJtmulICSrqWRNjRCNPCf2A3CBI+L8YeEH/jIKbIvypGAP8IInoXXKUirhCXx+HPNRAi5ChYAnnb4oaLBaOwOjz4Gm9/EeGRzX9QvYpSxHVY5Lbm6InUIUBHQdbBbhJs4W0SZLgxWsAWCZAIRwmaWLTZjQmG6SAOL1RUI3q2idBOFqSReXoW3BroVEQorS//lmZQ0nJauBsNogk16qL3fSdnuhEnYozRdtyaTiQdFXFsFPr7rfBFxKxXqUYxNin5Glq2FDLTSqxmqjjKNAFEBKqJ2eSue/jvSsEfKXmvcF6XvIWFk1aYToaeF6aTWc5bi1pcpbSO60mECJO/0A97Jx1Fa77tXzTWlntkOVrlWC1Vyf52UTO/YvtktYRlqfiXvVbY77bVSl0pv0lw87JiSyWo8Mkx+60//E2l/VvKEdXKwQOVxNa6WyO/iszpqSKSFjhrpeAiQGa1rBJKgGj/WYUh18zEvi0pgOE+R9U4MOq9Sglnyv0puu1QtRn3ba+h2HbSPYTneOnuirZJQM9zhjUgZdHhqLpuwklkgrt33fHlug9VvKpejHP38+jp9Sf4+5RyB7yvhArIaVA/h39+/u/nj/+yAQGxc49sM9lZKTt2/Jcv1C67NuOOhu6Oe/PJvHpjxV+UWTHtR6nCaSlqUz6QJ0g0R2P+rKKfA/Nue0417v0VHMUzbHCOp+tr4z+GPrzptW0as5wx8oaDyHPjpupeDjCvYHbTNBYCvYNHflwTmW8pzVKez8Qlblqf88pwh/TPGV/k8s8LVjbYV7bcAUzTKpBmQxngQv582jLLyEJgUY0K5maSXlOUhPgLISA7b1LFsKcZd7nNW5AdWFAVVLaygNuDbzu5Bl2KbeV+xaJvcGdJfz0mhFc/DqroqBew9MsJiZEYeL+T3uUtbgXkgM5sKAbjlLNxKZVjEM5unQHjvhia6qKDdJdv5oxNjRJXgtb3IOwiTbyIQvb8rUgGtlwoW6ulL+RMavnY62bPbKDTxRNtIk5QtTwpYlfwM3YNyYMmZl82jAd2nKlzR1xnj1OmW0MKVMOc0MnDVa/hShYeZRYJ55VTGJ1yR6BXyXuUXLxDfv9vbu7opkbIfv2k/vtuTut1sP79Br9XA7V4+3xwLvQ/XIulZXLcFpeGf+eUvG/x6kq5OC1jmk16Qt6R44+YB3pX7h6Jck2oHC42A4xR4vF6JvlQESTSH9RUH6i2IArKYAbdiEP62wfhnVRjSEL6bh3qHJ4NADYnNCoE0X3/BCJTYgLk+SUO7ZB8LFNDD64HT5cHmC0NZGhoM+IIIponcEMrrVAAlPUxx3nOg+IqqPemB0stqxH4jqhwER4H++7UfrX0GI3Dk=',validate=True)); assert hashlib.sha256(p).hexdigest()=='2b3aadc1f067ca3cec7305c010d8732aa9f4d76fb9370e059c62ec3f6efbdc4b'; sys.stdout.buffer.write(p)" | bash -euo pipefail
       - name: Publish separate V0.2.142 native observers
         run: |
-          set -eu
-          python3 - <<'PY'
-          from pathlib import Path
-          import hashlib
-          old = Path('site/versions/v0.2.141')
-          new = Path('site/versions/v0.2.142')
-          sha = lambda b: hashlib.sha256(b).hexdigest()
-          identities = {
-              b'a351a9f2b0a16f14cd9e59baaf51adccffb2e8a9515fcbc3b2126953999137fc': b'de422a628038bf048fd25e6eee1cee3e9fd083caba8c2eb67ca8546c2351a093',
-              b'0340092c96954eee61577db6605dcf504888c000': b'18b03bb72b8fb0c54d0686a7bafef245708d4db0',
-          }
-          entries = {
-              'v115-observer/observer.html': ('3a01417638882add47e3d44adb1b4a6b7e95495e3bb2ac12a729c4a2cd43b747', '3a01417638882add47e3d44adb1b4a6b7e95495e3bb2ac12a729c4a2cd43b747'),
-              'v115-observer/observer.js': ('cd0c832445008dbc5c4cab0b6064a8414fcca0b734b0ae685cc786f1e7ac38af', '09db90000d10e611ff92be9d5f8d747a537541ac573c99e234d4b9669ebdbb06'),
-              'v119-battle-observer/observer.html': ('99c4d1d660494137382866804d48c8db4e71f96d987091fcaa98f6ad65e46a57', '99c4d1d660494137382866804d48c8db4e71f96d987091fcaa98f6ad65e46a57'),
-              'v119-battle-observer/observer.js': ('2b989f1fddcb36b892b6eb58470837e893096ab2febbe17a3e91f96b77a144f0', '90fae1756f862b1efc3d563b17323806d2c0d7d8ddbf4af6a2b08aca91d1fe6d'),
-              'v123-battle-release-observer/observer.html': ('80c94cc646ff19b3e1098ccaa51af149087f1f72dd57064aebe816475cb3074e', '80c94cc646ff19b3e1098ccaa51af149087f1f72dd57064aebe816475cb3074e'),
-              'v123-battle-release-observer/observer.js': ('c40a323a9fda04a49210d3d5cdc8f459ca9aaf20db6b7d2049fb0121d0f9b1d9', 'eebfc52f0b7a881d9998e682c31cb43f4bef1580c5f64c5f2aeccf151d750038'),
-          }
-          for rel, (prior, target) in entries.items():
-              source = (old / rel).read_bytes()
-              assert sha(source) == prior and not (new / rel).exists()
-              data = source
-              if rel.endswith(".js"):
-                  for a, b in identities.items():
-                      assert data.count(a) == 1
-                      data = data.replace(a, b)
-              assert sha(data) == target
-              f = new / rel
-              f.parent.mkdir(parents=True, exist_ok=True)
-              f.write_bytes(data)
-          PY
+          set -o pipefail
+          python3 -c "import base64,hashlib,sys,zlib; p=zlib.decompress(base64.b64decode('eNqlVclu20gQvesriFxEAbLc+2LE/+BDLjkFVV3VERNJFEjaTjDIv0+RlmYcBDBmYB4IsruW915XVY88NTf8uDr/nPb9yTY3zceP64fP61Ud+mNzhml/6LDpjud+mJoH+V1dvvcwzlur/kDN/bLTrsdu4tsnHsauP423T2pndtrp9WZ14ue3jYwYjXsQowMckaDBu2uGnawbH1rc7Pb8g7qvPE7tZtURn6Zu6ngUp79WjTy4Bus15GpQgQ5Vu0KZfUaAKutUSq1oOEH22teCxaLRJmRvc87axlrWdxKE2BkDwSRlE1blUiXjOTCzLsyWcyWVbAGEVAxjiAWSd6GYObnKdr29oFHWKZVNyZLCiXvQPkbCEJSnUr1ETqkopZasOqGyiNFgqqiKd6RCChARKlfjfFSJHKGS6L9WQn14zXz9pLW/6XHkQZS9vX7s9tPxINHbtQUlJxGDlZQGiFxkS84BoUYHASMLxOxZEBgo2kA0uTgwhZzF6OJ627w/xmb7Jthv4wK1kCrJGue8EspYfHGitcKggoPktKulgMJonZwyh+RLiUkOmyMUm6DOUFUmzKKsIq1Edl1rNsiZfE0kSMDb6J2G4qMtObOxjhzmEDIjIarwGmq+QZimA78lbxaipElO1mUnlWSTSSEkJWFTERKOo645UE5RZV0LQE41AAXPLoBf5H13jP+G+aKywZxy1ZWooA2YRJ/A6JOTOrORU7YqB0BTGZF1BCn7OTvGCNq5qhbEqoLs+VBTMKi5Fks+WNTRGptUIFMURUpEWB0IVunLBAWyJl050CvExl4RD3xgGN9UO6mSXSnBhVp1Rsta5SRFAdJ/0vRZpSjMoiGSrpGiYeSkg4teqKroeMb+7hj/D/u1tp0C0UZGFIFy4LLRikS0QiVV57NoI7PKKBkSGMlIJcgs0EaTqhk15Rk5M9biTZUWgJRkMeckbWCK1QWdrQ65ai/8fA1OXgZYBp/2mqJ0lE0z8l+r2g+NwN027Xno+mHbTDB85WnTdKfmMl12MqiPY7u5W4iO/eNQWCZOO0/829l5sxsY6Av+nFjMFisYhfDUyMhuXxw2zf19s6Ro4ETNqZ+adr4NLgH4RzdOV2eCab4BXhyXla7OZjs+0fjcyeXxQYT8cAE0PzML2DY4o/73Qvgd+PW5QJuT7Er/eJpaWMDp36wuGBargc8HKNzOGf6gN1ss/i/CLdtVPP8h97KyO8MguHbH79QN7cvPeP9peORts5D/0n9ffjcX++dB0F80XXKsHj6v/gZCOTR6',validate=True)); assert hashlib.sha256(p).hexdigest()=='09fb6da9af65eee840e4e22c972bdd18e2bcb8f32cfc878ca7c919042d678aee'; sys.stdout.buffer.write(p)" | bash -e
       - name: Verify and add immutable V0.2.143 runtime
         run: |
           python3 -c "import base64,hashlib,sys,zlib; p=zlib.decompress(base64.b64decode('eNqtV11v2zYUffev4JukIVIsy59JUyAvw4oNhYcABdq1CGjpSiKmD5akEttD//suKcmRk1Zhh+nFBu/h4bmXV4eUBEV8aCb8oPK6iohP3rxxth+dCSt5LRTJqcwLtrsgnKr2j1RUXZAj4ykrYCLqWpGbPhps8dd1JFPgeJMEpGIVVayuEGKQl8R5ACFxRF4+TINZEM4jZ0JFnLMHeMET0yphCVXwBL48jQUoARehUsKTzkDmdLZYuh1jIIAm97sDMrieF+SwT1iGqlyP3NwQZ7WK4g1dpetwDeE0ipbxcrOEEOiKzsNpuoBks1uv0zBOYTnbhDPErKLZapUuwh1dRqkzgT2HWEGC0v/5NklrQQpWAWGVRSat1EDtleO1QhXsUVogecGU5kHRVxOCT6u63QRcSsdalOsQ4lyQ0DOwrhYGVWG1UcZJIAogBVRuS2XyX87NrB7yl573BelbSF9ZPamHmGkRzqsFy3BrC523VMLlmECBO/0A96p29VZ73tXzTeEj26FLx7VgPTcQWVHvXOcXxyMsJTxg8l53m+t961Xp9Ab9FcCeSYWsk0eGyXfdGXxi/Fc9r2sHDytEjlfDWunsjgGr0rpgWkifoamXBIXBipYwCOrBUz2GVMcA81K4NKbDJHlfV2DCOjWolDjo9IZrtUL0w4et3wjY1pLtTeeYiYFORsvwTjMGZTDloTtZF43CEhnlThA4fQvwgFOhZDv++fNp/Jz6e8wtAtkTJjpiPawdILi7f3f3x/vfO4HYuCCwH+6pUoK8fUvC5Qutz7rhaLqhnf/y3Tw15bnKL4b0qNcTNFa0KNxBF6AbxKr5UVcOgf+xOYcd93qP9mKesjlFUPez9d3OH7k3blp5q+YC/6Cg/j0M0HFLDe9XcD4Ym5nNHA0b5q49OMNSXrIqgX2Qq7I495/nFNGPKb7S/4kFvjaMl7jXFkzzUSbdgGyHb4KfifpR5X5M4xwsaBejtIqKDJQvQVuJBdtylC2BXZP5glWZBdXKgorTCgoLrvX4LqQptqn/FbuWqYMF3WZcGi1pBn7VlDsQ/gOTbMfsiKPp+B43CatxLxQGM2lBF47S9US2VYxm43Roj430ZVOWVNgkO/5q7LCjC/C5qDMB0ibbuQ1fVheJBdfChgt1NYX6iYxfezt4UR+0G/iyqJVNyitbQs7iv0FYMK5tGdOifrTg29jyxXWVMlG+Tjmf2lImgqYWzjoPf4rQMvP5zD7zsmQKj0n0CrBhjqyZC/Tt7xFy9GC8RG9v7+6uSMr2eFH+9G5L7n679fFQvtY3wUt9G3zM8YDVt7ZrfXYTnIaH8J+3pP+YIU0V57TKILkmvKAHEOQDHr7mymSupugvGo+D0RB7Oq2IOaY6yHwIaU8e0p48HWAxBJgTgIinFZYvo8bZuvBqGG4tn3SW3yHWZwTGxfGjQOrEOsTmLAltx20gmg4DvbEOl4/CM4TxStI5R4eYDRGtxZDe/jrIWRFPfUN037SI+RmJ2f8uEOFH4/bj5F81gO+q',validate=True)); assert hashlib.sha256(p).hexdigest()=='2699e52f0c3964259a07901250b4dc77b2addda6a530b9d8d7f5e1e653a6382c'; sys.stdout.buffer.write(p)" | bash -euo pipefail
       - name: Publish separate V0.2.143 native observers
         run: |
-          set -eu
-          python3 - <<'PY'
-          from pathlib import Path
-          import hashlib
-          old = Path('site/versions/v0.2.142')
-          new = Path('site/versions/v0.2.143')
-          sha = lambda b: hashlib.sha256(b).hexdigest()
-          identities = {
-              b'de422a628038bf048fd25e6eee1cee3e9fd083caba8c2eb67ca8546c2351a093': b'773c9a7f818e10336c696e1ea7a410f5ed9b88f1cfe6291210373277f51ba63f',
-              b'18b03bb72b8fb0c54d0686a7bafef245708d4db0': b'c4930e171f64ce0e62c15bcd1fee2f9794dea079',
-          }
-          entries = {
-              'v115-observer/observer.html': ('3a01417638882add47e3d44adb1b4a6b7e95495e3bb2ac12a729c4a2cd43b747', '3a01417638882add47e3d44adb1b4a6b7e95495e3bb2ac12a729c4a2cd43b747'),
-              'v115-observer/observer.js': ('09db90000d10e611ff92be9d5f8d747a537541ac573c99e234d4b9669ebdbb06', '619920b0bffc169dc945d16f9f2356e0bcf1f47b41b06524cbeb475736ecf06a'),
-              'v119-battle-observer/observer.html': ('99c4d1d660494137382866804d48c8db4e71f96d987091fcaa98f6ad65e46a57', '99c4d1d660494137382866804d48c8db4e71f96d987091fcaa98f6ad65e46a57'),
-              'v119-battle-observer/observer.js': ('90fae1756f862b1efc3d563b17323806d2c0d7d8ddbf4af6a2b08aca91d1fe6d', '15d2e2c03b4eb1fbdb8ff68949a3b0acfc6eb96eb78aa7df934bd5308f6673f7'),
-              'v123-battle-release-observer/observer.html': ('80c94cc646ff19b3e1098ccaa51af149087f1f72dd57064aebe816475cb3074e', '80c94cc646ff19b3e1098ccaa51af149087f1f72dd57064aebe816475cb3074e'),
-              'v123-battle-release-observer/observer.js': ('eebfc52f0b7a881d9998e682c31cb43f4bef1580c5f64c5f2aeccf151d750038', 'a837b64c9a32956d6ea2ccbda576b024e55b4b3dd3a9485354fc41e5ee249ea5'),
-          }
-          for rel, (prior, target) in entries.items():
-              source = (old / rel).read_bytes()
-              assert sha(source) == prior and not (new / rel).exists()
-              data = source
-              if rel.endswith(".js"):
-                  for a, b in identities.items():
-                      assert data.count(a) == 1
-                      data = data.replace(a, b)
-              assert sha(data) == target
-              f = new / rel
-              f.parent.mkdir(parents=True, exist_ok=True)
-              f.write_bytes(data)
-          PY
+          set -o pipefail
+          python3 -c "import base64,hashlib,sys,zlib; p=zlib.decompress(base64.b64decode('eNqllUtvGzkMx+/+FINebAOOo/cjaL5DDnvpqSBFsp6tYwczk6TFot99ORNnt0WBYBfRaUbi48e/JGrkqbvix9XD9+lwPvnuqvv4cX33ab2S4XzfPcB0OPbY9fcP52Hq7vR3dfk+wDgvrc5H6m6Xlc167Ce+fuJh7M+n8frJ7N3eBrferk78/LaRV6PxAGp0hHsk6PDmNcNe511MG9zuD/yN+i88Tpvtqic+Tf3U86hOf606HbgmDs5BcsX4gmJCEXKREzPbxuy5CpniGyCU5hhTblBiSM35aMFUv77RIDn7ViFLsYWt8T61VBNbhgzBGolMFUsR24STq9apTfYuZ4kWIXlZ7y40tqDxiNlhETQtBjKpJMgIwuJCzKZQIDRL1haqN2yzlRQaGw3dbMRGVpid1FwDMZhcNfqPlZY+/Fz5+snaeHXGkQdV9vr1Y3+Y7o8afbP2YGywOflSigOikNlTCEBoMUDCzDWGGllxHTTrILvaArhGwWMOeb3r3h9ju3sT9s9xQTWVsBodZFUFa0WqQ64UpZBGgehzDBZanLepsvOBAtaUKiMhmjSjJlurM2hQpNlUqdUQySapojud2GATKyFjsOoQXWjIGLJGTNzEJPgZtV4hTNOR35K3aqFkKSUTarB6HIorKRWjaKUVwsC6rzVRLdlUKw2gFklAKXJIEBd53x3jvzFfVK5GQE9bTFKSQ8vSPMXk0epR9sUkcs1QpkKEEkDzODQFGlQ7n8hEM7GN5FjtvLKhFZW/iKRSQwWPBpq0xLozjLkAZJLqA1L0RrFT9vIzsfOvxAMfGcY31S5G97O1FJKIrej1ltbSVBC9xGJDNSXr9mZHpFcsBWDkYpPub0NvcuCZ/d0x/h/7RXVmlBadGMxQiqVaa+FUXPO2YfASkMVGZYtzF4jigJse1WgpR6M9bSaH4jPqqorsakyUWK9Y054Zc0LjAseIAT2RhxpK9DFIC5ajtpFQGeJM/mMl56FT3F23eRj687DrJhi+8LTt+lN36S57bdT342Z7sxQ6nh+HxtpxNnPHv56dt/uBgT7j94nVbLGCUQueOm3ZmxeHbXd72y0pOjhRdzpP3WZ+DS4B+Fs/Tq/OBNP8Arw4LjO9zGZ7PtH43Ovj8UGF/HABmsdcBew6nKn/fRB+BX8dF7Q5yb6dH0/TBhY4+4vVhWGxGvjhCI03c4bfypstFv8X4ZZlUc9/inuZ2T/AoFz7+6/UD5uXn/H2j+GRd91S/Ofz1+V3e7F/HpT+oumSY3X3afU3kj40lg==',validate=True)); assert hashlib.sha256(p).hexdigest()=='8ad923ad472827a489d335ee6b27247761f8eb983d2a396a5b3d980e14b54a95'; sys.stdout.buffer.write(p)" | bash -e
       - name: Verify and add immutable V0.2.144 runtime
         run: |
           python3 -c "import base64,hashlib,sys,zlib; p=zlib.decompress(base64.b64decode('eNqtV1tvnDgUfudX+A1YBTIDDJNLUykvq612Vc0qUqV2W0UGDFhrLrFNMjOr/vc9NjBhkoY4VXmZkc/nz9+5cI4RRCKPdFa7k2VTh8hD797Zm8+2Rau24RKVWJSMJieoxbL/IySWJ2hP25wyYvGmkehqtPob+HVsQSWxXSsjQtIaS9rUANHIU2TfEy5gRZzeL/zAX0aRbWGelvSePONJcZ3RDEvyCD49rPkgAQ7BQpBHnb4ocbCKnYHR5wRnt8kOGBzX9UuyzWgBqhwXXV0hO8Bxeh4k58soWK9JugiWJMgXqzgLozhYnS3SMMyzLEjjjMRJmEerGMeLODsj6ziLV/nStsi2JakkGUj/77uVNxwxWhNEawNPeqm+3Erb7YVKsgVpvmgZlYoHRF9YCJ5edZ8EOErZepRjI2SfoKWrYUMsNKqGaIOMg0AQgBipnZ5K+x9HetcI+Uft+wb0PWSMrNo0QvS2MF5bDacFpJYpv4XkTgsOMMj0PbmVjaNS7boXT5PSzqRDha5VgtVenxesSRz7N9tFNEetT8WtqjbH/T6qUu5N6ssnWyoksFoPFJwfqtP/Qtvf1b6hHFyIENpfTGOlvNv7tM4bRpWQ0UMdL0EkGGtckYlRLR7iMaXa++CXhKPBHSrQx6Ym2qxcI7XkO+Xe9KxeiHraael3nGwaQbe6cvRGXzmjZLiHHZMw6PDgRDSskxAirdz2fXssgdZvMZeiX//69bB+TP0j5h4B7BnlA7FaVh3Av7n9cPPXxz8HgVC4hEM93GIpOXr/Hi3jZ1qfVMNeV0O///m7eSjKY5XfNOlencdxKjFjzqQKoBuksnupKqfAnyzOacW9XqOjmEdvDhbQ/eR8Z+iPrTvftMpezQn8AUHje+hDx60UfDzB/qTbTBDYCjb1XfXgAkJ5SuuMbP1SVuy4/zylCF+muMO/iIXcdbStINcGTNEskypAmsCb4BW8eZCll+K0JAa0q1laiXlBpCeIaiUGbPEsW0aSrvA4rQsDqrUBVYtrwgy4zuazkOdQpt4dVC2VOwO683lpuMIF8equSgj37qmgCTUjDhfzOe4y2kAuJBgLYUC3nKUbiUyjGAbzdNAeO+GJrqowN3F2/tVIoKIZ8VreFJwIE28jE76iYZkB18qEC3R1TL7B49fejpY1O9UNPMEaaeLy2pSwpem/hBswnpky5qx5MOA7N+VLmzqnvHqdMlqYUmYc5wadNVq+idDQ8ygw97yqqIQxCb2CmDCHxswM+rYBYfQmwhcD0EJnh6v55vrm5gLldAvX7y8fNujmj2sPRv2lul+eqjvmQwljW90FL9WNAME2GO1/X6PxEwl1dVriuiDZJWoZ3hGOPsFI1xcxfeGFrqXwsBhOsYcZiPTwGyDRFNLPM9TPswGwmgL0XEH88YT4uVX3y8G8npr7QYKGQTIgzo4I9GyATw2hHBsQ50dOqCbfG8LF1DC26+nx4fIIoTswGvrRgAimiL5xobGpDpCjIOoU94boBwaV+8EawWfo5rP1P4I6Cu8=',validate=True)); assert hashlib.sha256(p).hexdigest()=='be217b66c29bc33a0401ad28347e4121f5774fcf4a78e466f71fa7d9135b34e5'; sys.stdout.buffer.write(p)" | bash -euo pipefail
       - name: Publish separate V0.2.144 native observers
         run: |
-          set -eu
-          python3 - <<'PY'
-          from pathlib import Path
-          import hashlib
-          old = Path('site/versions/v0.2.143')
-          new = Path('site/versions/v0.2.144')
-          sha = lambda b: hashlib.sha256(b).hexdigest()
-          identities = {
-              b'773c9a7f818e10336c696e1ea7a410f5ed9b88f1cfe6291210373277f51ba63f': b'2a6c92b914277ec021e2f056d3462580c33fdd2c6de6b3f456a606d8e76d65f1',
-              b'c4930e171f64ce0e62c15bcd1fee2f9794dea079': b'5ee8cad4f6995ee55170a1123a8bfd15bca2d82f',
-          }
-          entries = {
-              'v115-observer/observer.html': ('3a01417638882add47e3d44adb1b4a6b7e95495e3bb2ac12a729c4a2cd43b747', '3a01417638882add47e3d44adb1b4a6b7e95495e3bb2ac12a729c4a2cd43b747'),
-              'v115-observer/observer.js': ('619920b0bffc169dc945d16f9f2356e0bcf1f47b41b06524cbeb475736ecf06a', '3217753c1bf089579034209dd1919a253db01b51ec802e4a182670aa9ae8b868'),
-              'v119-battle-observer/observer.html': ('99c4d1d660494137382866804d48c8db4e71f96d987091fcaa98f6ad65e46a57', '99c4d1d660494137382866804d48c8db4e71f96d987091fcaa98f6ad65e46a57'),
-              'v119-battle-observer/observer.js': ('15d2e2c03b4eb1fbdb8ff68949a3b0acfc6eb96eb78aa7df934bd5308f6673f7', 'c95060b08e2b166c699a3654dd3b2a11e5ad5ed67afeebda96e5d9b8ce126cfc'),
-              'v123-battle-release-observer/observer.html': ('80c94cc646ff19b3e1098ccaa51af149087f1f72dd57064aebe816475cb3074e', '80c94cc646ff19b3e1098ccaa51af149087f1f72dd57064aebe816475cb3074e'),
-              'v123-battle-release-observer/observer.js': ('a837b64c9a32956d6ea2ccbda576b024e55b4b3dd3a9485354fc41e5ee249ea5', 'e4a07ed7d31ff553f0b19dc768cd4ece0617f82532448a73b4ecbf2aa7162383'),
-          }
-          for rel, (prior, target) in entries.items():
-              source = (old / rel).read_bytes()
-              assert sha(source) == prior and not (new / rel).exists()
-              data = source
-              if rel.endswith(".js"):
-                  for a, b in identities.items():
-                      assert data.count(a) == 1
-                      data = data.replace(a, b)
-              assert sha(data) == target
-              f = new / rel
-              f.parent.mkdir(parents=True, exist_ok=True)
-              f.write_bytes(data)
-          PY
+          set -o pipefail
+          python3 -c "import base64,hashlib,sys,zlib; p=zlib.decompress(base64.b64decode('eNqlVU1vGzkMvftXDHqxDTiOqA9KCpr/kMNeeipIiapn69jBzCRpseh/X87E2W1RINhF5qSR+PH4xEeNMnVX8rh6+D4dzifXXXUfP67vPq1XbTjfdw80HY49d/39w3mYujv9XV3WBxrno9X5WLvb5WSzHvtJrp9kGPvzabx+Mnu7B+/W29VJnt828mo0HkiNjnTPlTq+ec2w130bcMPb/UG+1f6LjNNmu+qrnKZ+6mVUp79WnX68jtGVTLElSALGOSyYUUAokgfTgtTMKTUoTdBmsGoTnY2xBWBC19Y3GsQSlmw5g9cTKcaC2GYCVufRhmSKc61WW7AKsms+IKHBmiRixdBgvbugKT47IxChoS9iNGWBwKVCE42YY/ZVyMS8ZA0iqVD1DXPWdQgQDQFYR4lbnf3I1mSbRv+x0tKHnytfPwGEqzOPMiiz16+L/WG6P2r0zdqRAQ8RXUrJUq0+iqveU2VgT8hRcvCa1zFbKmAp2lw82VK94+jjete9P8Z29ybYP8cFKkLO1rDh1gpgriX7UAFbbtYFFMOlQfORPbDBYH1hYR9DdCilGaQFqoUYgyvAzaQcYjbOW5NrhQxZu8lVNsABpCRjxRMki0o3ZZLECdPPUPMV0zQd5S16sxZaoSIanz1oTyWbEJPx1aeSKnvRJshYc4omQyuaKTUkbRfxSGGh990x/hvmC8sQqhVbjNO4DI0rp9YwZZ/JsaHSCgqrdjgmolhbdp5rcEZTYnRtQVxyMKg3lcQy4Kw1dcbga3XaAQASqKrkMJI2vIpaw4VZgEXAomb4CbF1r4gHOQqNb7KtEsy+FPTYGmR2KvWcihISgBr4bFLUFom21hANehKWBKg9UtiZ6GXG/u4Y/w/7hXVKLrIOA+XJZp0oKCqPotSEiGysV9mzZ6cEUvYpuOBb8cqjzgufhcKMXNvVRKmxOmgtBNcMg6okYlKhic4ZBB2A2uPW+0RxvuDCzeotAlqX3Iz8x6qdh07h7rrNw9Cfh1030fBFpm3Xn7rLdNnroL4fN9ubpdDx/DgU0YmzmSf+9ey83Q9C9TN/n0TNFisateCp05G9eXHYdre33ZKio1PtTuep28yvwSWAfOvH6dW50jS/AC+Oy07fZrO9nOr43Ovj8UGJ/HABNH9zFbTreEb974PwK/DX7wJtTrIv58fTtKEFHPxidcGwWA3ycKQimznDb+XNFov/C3HLcVPPf4p72dk/0KC49vdfaz9sXn7G2z+GR9l1S/Gfz1+X3+3F/nlQ9BdOlxyru0+rvwHyXzKN',validate=True)); assert hashlib.sha256(p).hexdigest()=='34d3027f0838cfbaeceed048fb005ae7c7b089733b862b54aedfe3dcd5e15a23'; sys.stdout.buffer.write(p)" | bash -e
       - name: Verify and add immutable V0.2.145 runtime
         run: |
           python3 -c "import base64,hashlib,sys,zlib; p=zlib.decompress(base64.b64decode('eNqtV99vozgQfuev8BtwKhQCJE27Xakvp1vdaZVTpZV2b1eVAQPW8au2SZOc9n+/sYGUtF3qrjYviTyfP38zHs9MOBHIIZ3R7kXR1AFy0Lt35uazadCqbZhABeZFSeMz1GLR/+ACizN0oG1GS2KwphHoerS6G/i2TE4FMW0jJVzQGgva1ABRyHNkbgnjsMLPt567cP0wMg3MkoJuyTOeBNcpTbEgj+Dz45oLEuAQzDl51OnyAi+ipTUwuozg9C7eA4Nl225BdinNQZVlo+trZK7Ctb/OVpG3CqOlT9bEIxdhuIwST67E6YXvRREOQj/2cJZGS5yE6xX2fLwEQBwEpkF2LUkESUH6f9+NrGGopDVBtNbwpJfqip0w7V6oIDuQ5vK2pELygOhLA8GnV91fAhwlbT3KMhEyz5BvK9gQC4WqIdog4ygQBKCS1FZPpfxfhmrXCPlH7vsG9D1kjKzcNELUtmDlGQ2jOVxtKf3mglktOFDCTW/JnWgsedW2ffn0UtqZ65Cha6VguddlednElvmbaSOaodal/E5mm2V/H1VJ9yb55ZId5QJYjQcKzg/Z6X6h7e9y35AONkQIHS6nsZLeHVxaZ01JpZDRQxUvTgQYa1yRiVEuHuMxpTq44JeAo8EdytHHpibKLF0jtWB76d70rF6I/LTT1O8Y2TSc7lTmqI2udEbKsI87JmFQ4cExb8pOQIiUctN1zTEFWrfFTPB+/evX4/op9UvMPQLYU8oGYrksK4B7e/fh9q+Pfw4CIXEJg3y4w0Iw9P498pfPtD7JhoPKhn7/87d5TMpTld8U6UGex3AicFlakyyAapCI7kdZOQX+ZHJOM+71HB3FPHpztIDuJ+dbQ31s7fmiVfRqzuAHCBrfoQsVt5Lw8QTzkyozi4UpYVPfZQ3OIZTntE7Jzi1EVZ7Wn6cUwY8p7vEvYiH3HW0ruGsNpnCWSSYgjeElODlrHkThJDgpiAZtNEsrMMuJcDiRpUSDbTnLlpK4yx1G61yDaqVB1eKalBpcF/O3kGWQps49ZC0Vew269bw0XOGcOHVXxYQ5W8ppTPWIA2/+jruUNnAXAow516DzZ+lGIt0oBot5OiiPHXd4V1WY6Tg7/zRiyOiSOC1rcka4jrehDl/elKkGV6TDBbq6UrzB49deR1s2e1kNHF42QsfllS5hS5N/CdNgvNBlzMrmQYNvrcuXNHVGWfU6ZejpUqYMZxqVNfTfRKjpebjQ97yqqIA2CbWC6DAH2swl1G0NwvBNhLoBiN6S7fCYqmb7YsNqoWHAxL+5ub29RBndwVT/5cMG3f5x48AEcSXH1nM5uj4UMA3IEfNKDhoItsHE8PcNGv95oa5OClznJL1CbYn3hKFPMCmo+U7N0VAMJR4Wgyn22FqR6qkDJJxC+jaJ+jY5AKIpQLUrxB5PWD63qjI8mFdTc9+f0NCfBsTFCYFqOfAPhkvHBsT6xAnZO3pD4E0NYxeYHh/4JwhV2NFQ5gbEYoro6yEaa/UAOQmiypzeEL5gkCk1WEP4d7v5bPwPpiAnMQ==',validate=True)); assert hashlib.sha256(p).hexdigest()=='76484f96c6f9c3e4e955ae11b9e23d91649da2098d50d259ae5303a221e909b7'; sys.stdout.buffer.write(p)" | bash -euo pipefail
       - name: Publish separate V0.2.145 native observers
         run: |
-          set -eu
-          python3 - <<'PY'
-          from pathlib import Path
-          import hashlib
-          old = Path('site/versions/v0.2.144')
-          new = Path('site/versions/v0.2.145')
-          sha = lambda b: hashlib.sha256(b).hexdigest()
-          identities = {
-              b'2a6c92b914277ec021e2f056d3462580c33fdd2c6de6b3f456a606d8e76d65f1': b'74919f75074561e9e0e84465c00745bd81055a341b0afd56ac497a01a6007b33',
-              b'5ee8cad4f6995ee55170a1123a8bfd15bca2d82f': b'56286c6ffbdbabfda56fcc0ddf358744167c3a77',
-          }
-          entries = {
-              'v115-observer/observer.html': ('3a01417638882add47e3d44adb1b4a6b7e95495e3bb2ac12a729c4a2cd43b747', '3a01417638882add47e3d44adb1b4a6b7e95495e3bb2ac12a729c4a2cd43b747'),
-              'v115-observer/observer.js': ('3217753c1bf089579034209dd1919a253db01b51ec802e4a182670aa9ae8b868', '042dd3316c5ec5b4107b5269f222fc9284f05f5fa959aab3b16ac01ce1f654f0'),
-              'v119-battle-observer/observer.html': ('99c4d1d660494137382866804d48c8db4e71f96d987091fcaa98f6ad65e46a57', '99c4d1d660494137382866804d48c8db4e71f96d987091fcaa98f6ad65e46a57'),
-              'v119-battle-observer/observer.js': ('c95060b08e2b166c699a3654dd3b2a11e5ad5ed67afeebda96e5d9b8ce126cfc', '16844fdcdd50803e4e622f730c17f4b26ca578b140a3b2fa8986d03f52b8c50a'),
-              'v123-battle-release-observer/observer.html': ('80c94cc646ff19b3e1098ccaa51af149087f1f72dd57064aebe816475cb3074e', '80c94cc646ff19b3e1098ccaa51af149087f1f72dd57064aebe816475cb3074e'),
-              'v123-battle-release-observer/observer.js': ('e4a07ed7d31ff553f0b19dc768cd4ece0617f82532448a73b4ecbf2aa7162383', '9d236c2bf7f26278438616dfdae047e53232675775dc0937458bc7044f3f48a2'),
-          }
-          for rel, (prior, target) in entries.items():
-              source = (old / rel).read_bytes()
-              assert sha(source) == prior and not (new / rel).exists()
-              data = source
-              if rel.endswith(".js"):
-                  for a, b in identities.items():
-                      assert data.count(a) == 1
-                      data = data.replace(a, b)
-              assert sha(data) == target
-              f = new / rel
-              f.parent.mkdir(parents=True, exist_ok=True)
-              f.write_bytes(data)
-          PY
+          set -o pipefail
+          python3 -c "import base64,hashlib,sys,zlib; p=zlib.decompress(base64.b64decode('eNqlVcluGzkQvesrGrlIAmSZxaVIGvE/+DCXnIIiqxj3RJaE7radYJB/n+q2PJMggDED88SlllevFo4ydVfyuDp/n+5PR9dddR8/ru8+rVdtOD10Z5ruD33p+ofzaZi6Oz2uLvt7Guen1enA3e3yslmP/STXTzKM/ek4Xj+Zvd2D9+vt6ijPbwsFFRrvSYUO9FCYunLz6mGv9zbgpmz39/KN+y8yTpvtqmc5Tv3Uy6hKf606XWVtCWu2JYO3MUo1FsQ2E5CdRxuSqc41ZluRBYtrPiChQU4SkTE0WN+okegz5BaDifoOksVI8h5DNfNN4QQmBHIeiqHGaqL6HMmAmjKxOLfeXdAEkVSJfcOcdR8CREMA1lEqjSGUSpaTbYvXgDZhxdYKF9JnCthqNczNhRS9B4zVUYxq/cdKQx9+jnz9BBCuTmWUQZm9ft3s76eHg1rfrJ3i8xDRpZQsMfsojr0nLlA8YYmSg1eQrhRLFSxFm6snW9m7Er167d5vY7t7E+yf4wtUCzEGV6E0k3KI2ThvTWYGTYtWguNioASQmowVT5AsKq+USVJJmGaoxltm5wBrkBqKB01MsJibtbZphSSvVdFCoxwyUXEFNIsGqkDDoG8/Q81XhabpIG/RmzVQBkY0Pntw0SVNJibj2aeauHiJ0DJyTtFkaFXRpoakNSceKSz0vtvGf8N8YbnmYNAUk8Rq8Fp4OZPT2JU2zR6ABOIgjJGaiDZkRgmcS1KKLNZWZ8SA2heNK3MwyTjxgkpvdKZCbL6onMJKBbwhNdoo5YRsXAtW7QRDPyG27hXxIAeh8U22tY+zrxW9dgvk4gRMTlUJCUANfDYpNmhRSyBEg56kSAL0MdTitIVlxv5uG/8P+4V1LVcThSM7aC0E10yBzDVi0iaRKgaVuaQ1br1PFJ0mvZZmiSKgdcktdcLWYbWlxWbRxuRdQkDWiSFGW1J1nTZE0B7iarLTkZVKjUYzpQMvkZ2R/1i109Ap3F23OQ/9adh1Ew1fZNp2/bG7TJe9DuqHcbO9WQIdT49DFZ04m3niX8/K2/0gxJ/L90lUbJGiUQOeOh3ZmxeFbXd72y0uOjpydzxN3Wb+DS4G5Fs/Tq/KTNP8A7woLjd9m8X2cuTxudfP44MS+eECaF5zFLTryoz63w/hV+Cv6wJtdrKvp8fjtKEFHPwidcGwSA1yPlCVzezht/BmiUX/hbjluanmP8G93OzPNCiu/cNX7ofNy2G8/WN4lF23BP/59HU5bi/yz4Oiv3C6+FjdfVr9DeOiLvw=',validate=True)); assert hashlib.sha256(p).hexdigest()=='1441861b7d4613f6d8a55b6c3e0d33145d0519f91347b55a720c82d5034d329b'; sys.stdout.buffer.write(p)" | bash -e
       - name: Verify and add immutable V0.2.146 runtime
         run: |
           python3 -c "import base64,hashlib,sys,zlib; p=zlib.decompress(base64.b64decode('eNqtV9FuozgUfc9X+A1YFZoESJp2OlJfVjva1SirSiPN7IwqAw5YC9i1TZpkNf++1wZS0naoO5q8tOIeH597fbjXSKKQT5oJ36uC1SHy0bt3zvqzM6EVZ0KhAsuipMkZ4li1/0iF1Rk6UL6hJZkIxhS67qPBGv66jqSKON4kI1LRGivKaoAY5DlytkRIeCLPt9NgHsyihTPBIi3oljzjSXGd0Qwr8gg+Pz4LQAJsgqUkjzoDWeB5vHA7xkAQnN0le2BwPS8oyC6jOahyPXR9jZwoi3GK02wax9N5iNNVGM0W0WyWTlfZdBHOopQk8TJeLsPVcrmaz+fRRTYl0SpbXSRxSmJnQnacpIpkIP2/75MNE6ikNUG0tsiklRqonXK8VqgiO5AWSF5SpXlA9OUEwa9V3R4CbKVjLcp1EHLO0MwzsK4WBlVDtUHGUSAIQCWp3ZbK5L+IzKoe8o9e9w3oW0hfWb2oh5hl4TKcMEFzONpS5y2VcDkkUMJJb8mdYq4+as+7fHoofOQ4dOm4FqzXBiIvWeI6vzkeohvEAyrvtNtc73uvSqc38FdAdlQqYJ08UEi+c2fwhfLf9brODh5UCB0uh7XS2R0CWm9YSbWQPkNTL0kUBGtckUFQPzzWY0h1CCAvBVtDOlSij6wmJqxTI7USe53ecK9WiP7xofUbQdZM0p1xjlkY6GS0DO+4YlAGUx6cSFY2CkpklDtB4PQW4AHHQsn2+devx+en1C8xtwhgz6joiPVj3QGC27sPt399/LMTCMYlAvxwh5US6P17NFs80/rEDQfjhnb983fzaMpTld8M6UHvJ3CqcFm6AxdAN0hV8yNXDoE/ac6h4173aC/mMZtjBHQ/2d/t+iP3xptW0ao5g39AUP8eBtBxKw3vd3A+mTYznzsaNsxd9+AcSnlO64zsgkJV5Wn/eUoR/pjiHv8iFnLfUF7BWVswRaNM2oA0gTfBzwV7UIUPDb4gFrTxKK3CIifKl0S3Egu2xShbRpIm9wWtcwuqpQUVxzUpLbguxk9hswGb+vfgWqr2FnSrcWm4wjnx66ZKiPC3VNKE2hGH0/EzbjLK4CwUBHNpQTcbpeuJbKsYzsfpoD020pdNVWFhk+z4q5GAo0vic8FyQaRNtpENX87KzIIrtuECXU2p3pDxa28HL9ledwNflkzZpLy0JeQ0/ZcIC8YLW8ZNyR4s+Fa2fCmrN1RUr1NGU1vKTOCNRWeNZm8itMw8mttnXlVUwZiEXkFsmENr5hL6tgVh9CZC2wLEb3E7vEwV21oMrMj6JWJp2nAKZc2IwvTFBsdhFsHHxPrm9vYSbegOPhi+fFij2z9ufLicXOkb8bm+FT8UcNHQt9crfYdBsAwuI3/foP6jDjV1WuA6J9kV4iXeE4E+wSXEXB3NFR36rMbDw3CIPU5tZMZ1B4mGkHYCo3YCd4B4CDCTEInHHRbPo6bDd+HlMNyOPtSNvg5xcUJgphl8HEmdWIdYnSShx1IbCKfDQD9ghtuHsxOEmRmo66AdYj5EtK0W9WOgg5wU0ZiyDUQvBLRbu+hJYbXrUOu6LhzDd/X68+R/BJFQzQ==',validate=True)); assert hashlib.sha256(p).hexdigest()=='df07341998bcb0c4c89625d29eaae834dde734259f32078775b4afd9a1c11f19'; sys.stdout.buffer.write(p)" | bash -euo pipefail
       - name: Publish separate V0.2.146 native observers
         run: |
-          set -eu
-          python3 - <<'PY'
-          from pathlib import Path
-          import hashlib
-          old = Path('site/versions/v0.2.145')
-          new = Path('site/versions/v0.2.146')
-          sha = lambda b: hashlib.sha256(b).hexdigest()
-          identities = {
-              b'74919f75074561e9e0e84465c00745bd81055a341b0afd56ac497a01a6007b33': b'4d5acacd055023ac93416411c09d06314ceb575773977922248d0e49d98b5ce5',
-              b'56286c6ffbdbabfda56fcc0ddf358744167c3a77': b'159efc4c7e22b3fe9ae0e5809998ffef519c03d7',
-          }
-          entries = {
-              'v115-observer/observer.html': ('3a01417638882add47e3d44adb1b4a6b7e95495e3bb2ac12a729c4a2cd43b747', '3a01417638882add47e3d44adb1b4a6b7e95495e3bb2ac12a729c4a2cd43b747'),
-              'v115-observer/observer.js': ('042dd3316c5ec5b4107b5269f222fc9284f05f5fa959aab3b16ac01ce1f654f0', 'b6bc08c4cd760ca656f0576d175ef870c47e25e081f5e365c90068cfad551d8b'),
-              'v119-battle-observer/observer.html': ('99c4d1d660494137382866804d48c8db4e71f96d987091fcaa98f6ad65e46a57', '99c4d1d660494137382866804d48c8db4e71f96d987091fcaa98f6ad65e46a57'),
-              'v119-battle-observer/observer.js': ('16844fdcdd50803e4e622f730c17f4b26ca578b140a3b2fa8986d03f52b8c50a', '05b763333573fa5c7fa2821c719528804c9574663b3646540a870d27653ac763'),
-              'v123-battle-release-observer/observer.html': ('80c94cc646ff19b3e1098ccaa51af149087f1f72dd57064aebe816475cb3074e', '80c94cc646ff19b3e1098ccaa51af149087f1f72dd57064aebe816475cb3074e'),
-              'v123-battle-release-observer/observer.js': ('9d236c2bf7f26278438616dfdae047e53232675775dc0937458bc7044f3f48a2', '61efbaa744cae1d8acd6f9871bae8ebc6654dc65eb4f44c198be6f78e8784754'),
-          }
-          for rel, (prior, target) in entries.items():
-              source = (old / rel).read_bytes()
-              assert sha(source) == prior and not (new / rel).exists()
-              data = source
-              if rel.endswith(".js"):
-                  for a, b in identities.items():
-                      assert data.count(a) == 1
-                      data = data.replace(a, b)
-              assert sha(data) == target
-              f = new / rel
-              f.parent.mkdir(parents=True, exist_ok=True)
-              f.write_bytes(data)
-          PY
+          set -o pipefail
+          python3 -c "import base64,hashlib,sys,zlib; p=zlib.decompress(base64.b64decode('eNqlVU1v2zgQvftXCL1YBhyFX8OPoPkPOeylp2I4HNba2pYhKUmLRf/7jhRnt0WBYBfhSSIfZ948Dh8nnpsbftxcvs+H4Wybm+bjx+3Dp+2mjsOpueB8OPa56U+XYZybB/ndXL8POC1Lm+FYmvt1pd1O/cy3TzxO/XCebp9UZzrtYLvbnPn5bZAX0HRAAR3xlAs2+e41QyfzBnybd92Bv5X+C09zu9v0hc9zP/c8yaa/No2MvA0u6VQDqODAa06sODrngdQyk0vUCgCt01lhLeCRXAqoNHoBZGu3dxLEFUBCKgJVxiIlwXunNalUlLfaEWcIEIJNISRjjItFsUslxQzEsN1f2YA30ZOvNZeMuRYEX4lUKdVCDE6iBrIYwppVQ+JKjgIbk23lhEIeokopxVq5gk6kbAkS/cdGSh9/rnz7pDXcDHniUZS9ff3oDvPpKNHbrZUinQ7exhgNluIC2+IclqyzQ58DJ3AJ2OZskLTBYBI5NFSczcFJ1ub9MXb7N8n+Oa1UlTOlWKs9ARNkp+VkwPhURelKyURXFVSomCAhZpu1HKPSxLp6kLWFavaZVBQ1S/CK0IvwCoIvOgDXGBQJdwOsoq7CV/ojKeUjVSwAusT8M9V0k3Gej/yWvEkKLbp4r1xy2gYb5eR9VK64SLFkx0HX5KVDgkq6EqIcqsfigZ1HWOV9d4z/xvmqsvZyMWqhUkBFZdmxF3mDVaRDddl4kpAxa6fQZlMxpuiLshVMjgQKF8YKsnSDDAi2IlCoaKLRFHQCE4U5JQjOe5utl0sooYR6McGD3CrZ+RNjY18Zj3xknN5UOypKjkhi1qpTtqxViiSCgMaqXVIxVF2DtBEE5R1y5ig3OABlKz7AC/d3x/h/3K+qp2KsJ5NrqMabEJ2NXvsi1sBKWhKsscYv1gJF3MaKZ8VMQclJ2eoimoW5+FrNiOIfhCzNKk7lqzSFzsiRM3lRupB0RXZVMFpciX0NkaPkC+AW5j82dRgbobtv2svYD+O+mXH8wvOu6c/N1V06MerT1O7u1kKn4XEkFsdpF8e/XTbvupGxfM7fZxbYisJJCp4bsez2ZcOuub9v1hQNnktzHuamXV6DawD+1k/z6+aC8/ICvGxcZ/q6wDo+l+m5l8fjgwj54UpoGUsVuG/ywvrfB+FX4q/jSm1J0tHweJ5bXMnpX1BXDitq5MsRidslw2/lLYh1/4tw63KVnf8U9zLTXXAUXt3pa+nH9uVnuv9jfOR9sxb/efi6/u6u+OdR2F81XXNsHj5t/gZ05i1O',validate=True)); assert hashlib.sha256(p).hexdigest()=='420fbd8cc540762e1ded72df0071e4bf9e9867942f8f539b92fd2b353b28d0d5'; sys.stdout.buffer.write(p)" | bash -e
       - name: Verify and add immutable V0.2.147 runtime
         run: |
           python3 -c "import base64,hashlib,sys,zlib; p=zlib.decompress(base64.b64decode('eNqtV21v2zYQ/u5fwW+ShkixLMkvSVMgX4YVGwoPAQq0axFQEiURk0SGpBzbQ//7jnpx5KRVmGH+koB3fPjc8eHdSRKFXNLM+EEVrA6Qi969s7afrRmtOBMKFVgWJY0vEMeq+0cqrC7QkfKMlmQmGFPoZrB6W/hrW5IqYjmzlEhFa6woq8Gl9bxE1o4ICSvycjf3Fp4frqwZFklBd+QFToLrlKZYkSfny9OaBxTgECwleeLpyQIvoqXdI3qC4PQ+PgCC7TheQfYpzYGV7aCbG2T5fpht0tVqla3iKI6T9SLK0sVmvcFJ6K/9xSoiKz+cE7yJ/Hm2DAMcxUGUbJbxfB1k6caakT0niSIpUP/n+yxjApW0JojWBpF0VD21V5bTEVVkD9Q8yUuqNA6Qvpoh+HWsu0uAo7St87IthKwL5DutW5+L1quGbAONE0EggEpS2x1UG/8ybHcNLn/pfd8AvnMZMqs3DS7ttmC1nDFBc7jaUsctlbA5BFDCTe/IvWK2vmrHuXp+KXziOnTquCas93oiL1lsW79YDqIZ4h6V91pttvN9YKXDG+nLI3sqFaDOHikE36vT+0L5r3pfLwcHMoSOV+Nc6eiOHq0zVlJNZIiwzZckCow1rsjIqBdP+RhDHT2IS8HREA6V6COrSWvWoZFaiYMOb3xWR0T/+Fj6jSBbJum+VU670dPBaBrOaccoDW16cCxZ2ShIUcvc8jxrkAD3OBZKdutfv57Wz6F/hNx5AHpKRQ+sl3UF8O7uP9z98fH3niAIlwjQwz1WSqD375G/fMH1mRqOrRq6/S/f5kmU5yy/taBHfZ7AicJlaY9UANUgUc3PVDl2/I/iHCvudY0OZJ6iOVmA97Pz7b4+cme6aBUdmwv4BwgN79CDiltp9+EE61NbZhYLS7uNY9c1OIdUXtI6JXuvUFV5Xn+eQwQ/h3jA/xMKeWgor+CuDZDCSSQtQBrDS3BzwR5V4SY4KYgBbDQJq7DIiXIl0aXEAG05iZaSuMldQevcAGplAMVxTUoDrPX0LWQZyNR9ANVSdTCA20xTwxXOiVs3VUyEu6OSxtQMOJhP33GTUgZ3ocCYSwM4fxJuADLNYrCYhoPy2EhXNlWFhUmw008jBkWXxOWC5YJIk2hDE7yclakBVmSCBbyaUr0h4tdeBy/ZQVcDV5ZMmYS8MgXkNPmbCAPEtSliVrJHA7yNKV7C6oyK6nXIcG4KmQqcGVTW0H8ToGHk4cI88qqiCtok1ApighwYI5dQtw0AwzcBmiYgeova4TFVbGfQsELjR8SSpOEU0poShalBgQuNn5OeySaaIocWB98o29u7uyuU0T18h3z5sEV3v926MPNc60H7Ug/bjwXML3oovtajEYJtMOP8eYuGb0XU1EmB65yk14iX+EAE+gSzTTuRtpM/lG/tD4vB2Pc0DKB2CuhdwrFL19hRF0PvEI0d2gaLxNMJy5fWtnH05tXY3HVU1HfU3mN9BtA2Sfjmkjqw3mNzFoTudp0hmI8NQ98aHx/4Zx5tK0J9Ye49FmOProKjobv0LmdJbLXeGcIfGPQj6K1nidViRp2Ye/NZWgdRok6UvcsSvui3n2f/AiYoejo=',validate=True)); assert hashlib.sha256(p).hexdigest()=='6c0b0459708b8c41c7daecfc3206fd34d44f6d25d74ba53840b8ffb59b80dfd6'; sys.stdout.buffer.write(p)" | bash -euo pipefail
       - name: Publish separate V0.2.147 native observers
         run: |
-          set -eu
-          python3 - <<'PY'
-          from pathlib import Path
-          import hashlib
-          old = Path('site/versions/v0.2.146')
-          new = Path('site/versions/v0.2.147')
-          sha = lambda b: hashlib.sha256(b).hexdigest()
-          identities = {
-              b'4d5acacd055023ac93416411c09d06314ceb575773977922248d0e49d98b5ce5': b'114f9d777f7b5bbc825fd2989ac4181275e7140ea9510f643a5b35c96b083fd9',
-              b'159efc4c7e22b3fe9ae0e5809998ffef519c03d7': b'20a7921cfbe1969a94fdb4d40889f075f0aa6430',
-          }
-          entries = {
-              'v115-observer/observer.html': ('3a01417638882add47e3d44adb1b4a6b7e95495e3bb2ac12a729c4a2cd43b747', '3a01417638882add47e3d44adb1b4a6b7e95495e3bb2ac12a729c4a2cd43b747'),
-              'v115-observer/observer.js': ('b6bc08c4cd760ca656f0576d175ef870c47e25e081f5e365c90068cfad551d8b', '9522db815e3062df2fb472b7aa4626efef50903f488f2f2a7388df50e297ed84'),
-              'v119-battle-observer/observer.html': ('99c4d1d660494137382866804d48c8db4e71f96d987091fcaa98f6ad65e46a57', '99c4d1d660494137382866804d48c8db4e71f96d987091fcaa98f6ad65e46a57'),
-              'v119-battle-observer/observer.js': ('05b763333573fa5c7fa2821c719528804c9574663b3646540a870d27653ac763', '5cf0be7846915cb4e1e3b62f72c6ea01d4193156549054912115bf2a0483c545'),
-              'v123-battle-release-observer/observer.html': ('80c94cc646ff19b3e1098ccaa51af149087f1f72dd57064aebe816475cb3074e', '80c94cc646ff19b3e1098ccaa51af149087f1f72dd57064aebe816475cb3074e'),
-              'v123-battle-release-observer/observer.js': ('61efbaa744cae1d8acd6f9871bae8ebc6654dc65eb4f44c198be6f78e8784754', 'a46d753edbf822443e21fbf7bcfd211bf556923681cc60d7bfe02778a501f2d8'),
-          }
-          for rel, (prior, target) in entries.items():
-              source = (old / rel).read_bytes()
-              assert sha(source) == prior and not (new / rel).exists()
-              data = source
-              if rel.endswith(".js"):
-                  for a, b in identities.items():
-                      assert data.count(a) == 1
-                      data = data.replace(a, b)
-              assert sha(data) == target
-              f = new / rel
-              f.parent.mkdir(parents=True, exist_ok=True)
-              f.write_bytes(data)
-          PY
+          set -o pipefail
+          python3 -c "import base64,hashlib,sys,zlib; p=zlib.decompress(base64.b64decode('eNqllc1u2zgQx+9+CqEXy4CjcEgOP4LmHXLYS0/FkBzW2tqWISlJi0XffUeKs9uiQLCLEDAgUfPxm//Qw4nn5oYfN5fv82E4m+am+fhx+/Bpu6njcGouNB+OfWr602UY5+ZBXjfX5wNNy6fNcCzN/fql3U79zLdPPE79cJ5un1SnO7Buu9uc+fltIy9G04HE6EinVKhJd68ZOtnX6Nq06w78rfRfeJrb3aYvfJ77uedJnP7aNLLS1hakTLkoRKUN5WgsOAuQVSzKGbCZE3r03kTvo9bahqLYxhJDwsy4vZMgALbG4r2vPmFKOWisRccQKVsIoD2yB6uYIoKqzhrCZDBHl1QwtcTt/koDGLlmmz1rnUzlSKwYg4oxhlq5IsSsTPFrVq1IiCDXxBBdpGhrSbZYFUKsymNVRJJLSfQfGyl9/Lny7RMA3gxp4lGUvX196A7z6SjR260hBRa8MyEETaVYz6ZYSyVBsuSS54g2IpuUNGXQ5HXMlnQu1iQv7dk374+x278J++e0oiaXsgoiW/FOZXLoqkLvCojuNXiVJa9GVgGq5HIivFIu5EoFEUpIC2pErUsKIAbK6VJ1Tdbr5Ims044X7VVUptoQ5JuQSk1F9lhHzyXYn1HjTaJ5PvJb8kYptEBxTtlowUg4HZwLSvoXcpA+yomp0ckx8ypCzURyAhwVh2wd4Srvu2P8N+arygqTdFIWelMJs6+kgxw/D6JdkKw5orfOmWScdWgVSdqivUP5W4nnQoy5qsQ+WBcBswCC9N7p6nV2LIelWIgGULyjkh9o6XsStZUNJqPFn4i1eSUe+cg0val2UDnanIWrVojJMKgYsgiCQBUkWfAVhKIU9MpZ4sRBxoAXRqO85YX93TH+H/tVdQdcE5G3NhPLYZVR5ao0FBJx4JSdaFWydDTZKjYgY4ld9YGDqOzRLuRyhItHwyXVIAPMGtZQk8yqLFMKIFVEF7VxAaQ8VXyqrLT3gVBB1SUs5D82dRgbwd037WXsh3HfzDR+4XnX9OfmOl06GdSnqd3drYVOw+OYWSZOu0z828V5141M5XP6PrOYrVY0ScFzIyO7fXHYNff3zZqioXNpzsPctMttcA3A3/ppfnUuNC83wIvjutPXxazjc5mee7k8PoiQH65Ay1qqoH2TFup/L4RfwV/XFW1J0uXh8Ty3tMLBL1ZXhtVq5MuRMrdLht/KWyxW/xfh1s9VPP8p7mWnu9AoXN3pa+nH9uVluv9jfOR9sxb/efi6vu6u9s+j0F81XXNsHj5t/gbH5i18',validate=True)); assert hashlib.sha256(p).hexdigest()=='d7cf6765c3fedb457caf562175b1da5219645df15e57418a184e047a478052f9'; sys.stdout.buffer.write(p)" | bash -e
       - name: Verify and add immutable V0.2.148 runtime
         run: |
           python3 -c "import base64,hashlib,sys,zlib; p=zlib.decompress(base64.b64decode('eNqtV99v2zYQfvdfwTdJQ6RYP6zYSVMgL8OKDYWHAAXatQhoiZKISSJLUontof/7jpTkyEnqMMP8koB3/Pjd8ePdSRKFfNLN+E5VrI2Rj969c9afnRltOBMKVVhWNd2cIY5V/49UWJ2hPeUFrclMMKbQ9WgN1vDXdSRVxPFmOZGKtlhR1oKL8TxHzj0RElbk+f08iIIwWTozLLKK3pNnOBluc5pjRR6dzw9rAVCAQ7CU5JFnICscLVJ3QAwEwfndZgcIrucFFdnmtARWroeur5GzzBdhtlnhMJwvF5soW+RxEeVZWsxxRLIVTtNimS6XaVKslng5j+aLOC0W8zDGYV5Eq9CZkS0nmSI5UP/nx6xgAtW0JYi2FpH0VAO1VY7XE1VkC9QCyWuqNA6Qvpwh+PWs+0uAo7St93IdhJwzFHrGbciF8Woh20DjQBAIoJq0bg9l4k8Ts2t0+Uvv+wbwvcuYWb1pdDHb4ovVjAlawtXWOm6phMshgBpu+p7cKebqq/a8y6eXwk9ch04d14T13kCUNdu4zi+Oh2iBeEDlnVab6/0YWenwJvoKyJZKBaizBwrBD+oMvlD+q943yMGDDKH95TRXOrp9QNuC1VQTGSM0+ZJEgbHFDZkY9eIhH1OofQBxKTgawqESfWQtMWYdGmmV2Onwpmf1RPSPT6XfCbJmkm6NcszGQAejaXiHHZM0mPTgjWR1pyBFhrkTBM4oAR5wLJTs179+PawfQ7+E3HsAek7FAKyXdQUIbu8+3P7x8feBIAiXCNDDHVZKoPfvUZg+4/pEDXujhn7/87d5EOUxy28GdK/PEzhTuK7diQqgGmSq+5kqp47/UZxTxb2u0ZHMYzQHC/B+cr471EfunS5aVc/mDP4BQuM7DKDiNtp9PMH5ZMpMFDnabRq7rsElpPKctjnZBpVq6uP68xQi/jnEd/w/oZDvHeUN3LUFUnISSQuQbuAl+KVgD6ryM5xVxAJ2cRJWYVES5UuiS4kFWnoSLSebrvQFbUsLqAsLKI5bUltgLU/fQlGATP3voFqqdhZwq9PUcINL4rddsyHCv6eSbqgdcDw/fcddThnchQJjKS3gwpNwI5BtFuPoNByUx076smsaLGyCPf00NqDomvhcsFIQaRNtYoNXsjq3wFrYYAGvrlZviPi118FrttPVwJc1UzYhX9gCcpr9TYQF4tIWsajZgwXeyhYvY21BRfM6ZDK3hcwFLiwqaxK+CdAy8iSyj7xpqII2CbWC2CDH1sg11G0LwORNgLYJWLxF7fCYGnZv0bAS60fEsqzjFNKaE4WpRYFLrMU/1DoYfNTLr4pDk4OvlPXN7e0lKugWvkS+fFij299ufJh6rvSofa7H7YcKJhg9Fl/p4QjBNphy/rxB49ci6tqswm1J8ivEa7wjAn2C6cbMpGb2hwKu/WExnvoexgFk5oDBJZm69K0d9a19cFhMHUyLReLxhPS51bSOwXwxNfc9FQ09dfBYHgGYNglfXVIHNnisjoLQ/a43xPOpYexc0+Pj8MjDXBAaSvPgEU09+hqOxv4yuBwl0ai9NyQvGPQzGKxHidVyRr2cB/NRWkdZol6Wg0sK3/Trz7N/AVQTe3g=',validate=True)); assert hashlib.sha256(p).hexdigest()=='7a61e47cfc07f35f365e2749ce176037ddd51d3be387416d354e219e109e7f8c'; sys.stdout.buffer.write(p)" | bash -euo pipefail
       - name: Publish separate V0.2.148 native observers
         run: |
-          set -eu
-          python3 - <<'PY'
-          from pathlib import Path
-          import hashlib
-          old = Path('site/versions/v0.2.147')
-          new = Path('site/versions/v0.2.148')
-          sha = lambda b: hashlib.sha256(b).hexdigest()
-          identities = {
-              b'114f9d777f7b5bbc825fd2989ac4181275e7140ea9510f643a5b35c96b083fd9': b'8d51cb9a11085b2c5d3f2dc6f0a2ec9a66f868864f98a8020536f5013a1df291',
-              b'20a7921cfbe1969a94fdb4d40889f075f0aa6430': b'd78198c16f43f5004cf366347ff0c52bdf70d220',
-          }
-          entries = {
-              'v115-observer/observer.html': ('3a01417638882add47e3d44adb1b4a6b7e95495e3bb2ac12a729c4a2cd43b747', '3a01417638882add47e3d44adb1b4a6b7e95495e3bb2ac12a729c4a2cd43b747'),
-              'v115-observer/observer.js': ('9522db815e3062df2fb472b7aa4626efef50903f488f2f2a7388df50e297ed84', '395d75c74cad407587d5916f426b0f788bd8324f964a1fa72e4592e071a86ae9'),
-              'v119-battle-observer/observer.html': ('99c4d1d660494137382866804d48c8db4e71f96d987091fcaa98f6ad65e46a57', '99c4d1d660494137382866804d48c8db4e71f96d987091fcaa98f6ad65e46a57'),
-              'v119-battle-observer/observer.js': ('5cf0be7846915cb4e1e3b62f72c6ea01d4193156549054912115bf2a0483c545', '3d7eaa212d74969e66a95880a6a5e47203c2ed395cf6a4430fab28f0a9c8eec6'),
-              'v123-battle-release-observer/observer.html': ('80c94cc646ff19b3e1098ccaa51af149087f1f72dd57064aebe816475cb3074e', '80c94cc646ff19b3e1098ccaa51af149087f1f72dd57064aebe816475cb3074e'),
-              'v123-battle-release-observer/observer.js': ('a46d753edbf822443e21fbf7bcfd211bf556923681cc60d7bfe02778a501f2d8', '20c865bcd2b58a2278c27edff8ac0b67016efa0fa84b3b29595ffd13251bcb41'),
-          }
-          for rel, (prior, target) in entries.items():
-              source = (old / rel).read_bytes()
-              assert sha(source) == prior and not (new / rel).exists()
-              data = source
-              if rel.endswith(".js"):
-                  for a, b in identities.items():
-                      assert data.count(a) == 1
-                      data = data.replace(a, b)
-              assert sha(data) == target
-              f = new / rel
-              f.parent.mkdir(parents=True, exist_ok=True)
-              f.write_bytes(data)
-          PY
+          set -o pipefail
+          python3 -c "import base64,hashlib,sys,zlib; p=zlib.decompress(base64.b64decode('eNqllc1uGzkMx+9+ikEvtgHHEakvKmjeIYe99FRQElXP1rGDmUnSYtF3X87E2W1RINhFBjDgkSjyxz851ChTdyWPq4fv0+F8st1V9/Hj+u7TetWG8333wNPh2Oeuv384D1N3p6+ry/8Dj/PW6nys3e2ys1mP/STXTzKM/fk0Xj+ZPe7BxfV2dZLnt41IjcYDq9GR73PlLt+8RtjrOvqwydv9Qb7V/ouM02a76qucpn7qZdRDf606ffIawLVUY4wtZp9zIfStYqLExQEBRi8RnBFOHkwLzrLP1pcUsiHbalrfqBOqHkpODGDIZyy+2oa1hGYYpSQOoVEgChqKmAwab0PzBixDbZhgvbvQoOGYEErLAikkTq7V7KozRKmZ6NUhK4NZotZIkKhAaM6qN+NKsyFYF1szxWOuLZqKaNT7j5WmPvyc+foJwF+d8yiDKnv9+md/mO6P6n2ztmzAQQyWiJBrdVFsdY5rhuw45CjJu+TF5oxcADliKo6xVGdz1Bruuvf72O7ehP1zXFCTR6yZQB2ZgKpoyy5ijswuYJAmqk4ytjki3dMoylN1TTBFqeQW1ORr9CW6wip39BSrT7O0qJVukShXsqgFDI6hKag4n1BMBKbAkn5GTVeZp+kob8mbNNEKNQTjkgOrSEghkNFiUyEturadBquJoknQCnOiFrgGLy6wX+R9t4//xnxR2ZdmskRyIYEv6hy0bgFbxBJEC10dJAs+aEWN/gC1ZlnVNo5s8c4vKtcozAhYo9P+lhD0uyIyrDiiNTO2oFStRVFOp43eOCNp16dCIiX8RIz2lXiQo/D4ptpkSnKlBBdag5StgNEvRwXxwA0UmGIDzaRWH41WWLIQBKcNka2JTmb2d/v4f+wX1bWFtS+t1NwIUSURhJZ1WBUdUwC5eR8S2kCgaKbG3MRgjMQ6XnQG0UyOplDwuVTMnhgxUkFt/NaIi8khGtCPhFVrctlmTD751ipY9JC10DCT/1i189Ap7q7bPAz9edh1Ew9fZNp2/am7TJe9Dur7cbO9WRIdz49DEZ04m3niX8+Ht/tBuH7O3ydRs8WKR0146nRkb14ObLvb224J0fGpdqfz1G3m2+DiQL714/R6uPI03wAvB5eVvs1meznV8bnXy+ODCvnhAjQ/cxa86/JM/e+F8Cv463NBm4Psy/nxNG14gYNfrC4Mi9UgD0cuspkj/JbebLGcfxFu2W568p/kXlb2Dzwo1/7+a+2HzcvLePvH8Ci7bkn+8/nr8rq92D8PSn/RdImxuvu0+htCay4y',validate=True)); assert hashlib.sha256(p).hexdigest()=='9923aca2ae1ef2c16d0e5076e083a5bf672293ad909f2636b5a3ae55d7c99c3e'; sys.stdout.buffer.write(p)" | bash -e
       - name: Verify and add immutable V0.2.149 runtime
         run: |
           python3 -c "import base64,zlib; print(zlib.decompress(base64.b64decode('eNqtV1Fv2zYQfvev4JukIVJsSbbjpCmQl2HFhsJDgALtWgSUREnEJJEhKcf20P++IyU5cpI6TFG/JOAdP353/Hh3kkQhn7QTvlMlayLko3fvnPVnZ0JrzoRCJZZlRZMzxLHq/pEKqzO0pzynFZkIxhS6HqzBGv66jqSKON4kI1LRBivKGnAxnufI2RAhYUWeb6ZBGMzilTPBIi3phjzDSXGT0Qwr8uh8flgLgAIcgqUkjzwDWeJwvnB7xEAQnN0lO0BwPS8oyTajBbByPXR9jZz5Mk7CBSazZJXmEU4XqzBakRjHKc6m6SJdLcIpni5XUb7I4jBLcLrC8xlO8lUUTfEydSZky0mqSAbU//s+yZlAFW0Ioo1FJB3VQG2V43VEFdkCtUDyiiqNA6QvJwh+HevuEuAobeu8XAch5wzNPOPW58J4NZBtoHEgCARQRRq3gzLxL2Kza3D5R+/7BvCdy5BZvWlwMduii3DCBC3gaisdt1TC5RBABTe9IXeKufqqPe/y6aXwE9ehU8c1Yb03EEXFEtf5zfEQzREPqLzTanO97wMrHd5IXwHZUqkAdfJAIfhencEXyn/X+3o5eJAhtL8c50pHtw9ok7OKaiJDhCZfkigwNrgmI6NePORjDLUPIC4FR0M4VKKPrCHGrEMjjRI7Hd74rI6I/vGx9FtB1kzSrVGO2RjoYDQN77BjlAaTHpxIVrUKUmSYO0HgDBLgAcdCyW7969fD+jH0S8idB6BnVPTAellXgOD27sPtXx//7AmCcIkAPdxhpQR6/x7NFs+4PlHD3qih2//8bR5EeczymwHd6/METhWuKnekAqgGqWp/pMqx40+Kc6y41zU6kHmM5mAB3k/Od/v6yL3TRavs2JzBP0BoeIcBVNxauw8nOJ9MmQlDR7uNY9c1uIBUntMmI9ugVHV1XH+eQkQ/hrjHvwiF3LeU13DXFkjxSSQtQJrAS/ALwR5U6ac4LYkF7PwkrMKiIMqXRJcSC7TFSbSMJG3hC9oUFlBLCyiOG1JZYF2cvoU8B5n696BaqnYWcKvT1HCNC+I3bZ0Q4W+opAm1A46mp++4zSiDu1BgLKQF3Owk3ABkm8UoPA0H5bGVvmzrGgubYE8/jQQUXRGfC1YIIm2ijW3wClZlFlhzGyzg1VbqDRG/9jp4xXa6GviyYsom5KUtIKfpv0RYIF7YIuYVe7DAW9nipazJqahfh4yntpCZwLlFZY1nbwK0jDwO7SOva6qgTUKtIDbIkTVyBXXbAjB+E6BtAuZvUTs8ppptLBpWbP2IWJq2nEJaM6IwtShwsbVYBYPnD2OPevlNcWhx8I2yvrm9vUQ53cJ3yJcPa3T7x40PM8+VHrTP9bD9UML8oofiKz0aIdgGM87fN2j4VkRtk5a4KUh2hXiFd0SgTzDbmInUTP5QvrU/LEZj38MwgMwU0LvEY5eusaOusfcO87GDabBIPJ6weG41jaM3L8fmrqOivqP2HhdHAKZJwjeX1IH1HqujIHS36wzRdGwY+tb4+Gh25GFaEeoLc+8Rjj26Co6G7tK7HCXRaL0zxC8Y9CPorUeJ1WJGnZh781FaB1GiTpS9ywK+6NefJ/8Dc557gQ==')).decode(),end='')" | bash -euo pipefail
@@ -4508,6 +4208,12 @@ jobs:
           a.parent.mkdir()
           a.write_bytes(b)
           PY2
+      - name: Verify and add immutable V0.2.157 runtime
+        run: |
+          python3 -c "import base64,zlib; print(zlib.decompress(base64.b64decode('eNqtV1Fv2zYQfvev4JukIVJsWZadpCmQl2HFhsJDgALtWgSURElEKFElqcR20f++IyU5ctI49DC/WOB9/Pjd8Xg8SqKQT9pJs1Ulr+fIR+/eOevPzoRWDRcKlViWjCZnqMGq+5AKqzO0o01OGZkIzhW6HqzBGv5dR1JFHG+SEalojRXlNUAM8hw5D0RIGJHnD9MgDGaLpTPBIi3pA3nBk+I6oxlW5Al8vh8LQAIsgqUkTzoDWeJwEbs9YyAIzu6SLTC4nheUZJPRAlS5Hrq+Rk4axdEqznAahtMwJRf5xXw6nZJZtFquklmynEZZksxmaRzDxzKPV1kUZmSVLzMcLcJZ6EzIpiGpIhlI//FzknOBGK0JorWFJ53UQG2U43VCFdmAtEA2jCrNA6IvJwh+nepuE2ApbetQroOQc4ZmnoH1sTCoGqINMvYCQQBipHY7KuN/HJlZA+QfPe8b0HeQIbJ60gAx06JpPOGCFrC1TPstlXAbcIDBTj+QO8VdvdWed/l8U5oj26FD12jBem4gCsYT1/nN8RDNURNQeaezzfV+Dqq0e6P8CsiGSgWsk0cKzvfZGXyhze96Xp8OHkQI7S7HsdLe7QJa55xRLWTw0MRLEgXGGldkZNSD+3iMqXYB+KVgaXCHSvSR18SYtWukVmKr3Ruv1QnRv2ac+q0gay7pxmSOmRhoZ7QMbz9jFAYTHpxIzloFITLKnSBwhhRoggYLJbvxr1/344fUv2LuEMCeUdET62FdAYLbuw+3f338sxcIiUsE5MMdVkqg9+/RLH6h9Vk27Ew2dPNfns19Uh6q/GZId3o9gVOFGXNHWQDVIFXta1k5Bv7H5Bxn3Ns5Ooh58mZvAd3P1nf7+th4x4tW2ak5gw8QNJzDACpupeHDCs4nU2bC0NGwse+6BhcQynNaZ2QTlKpih/XnOcX8dYrv+H9iId9b2lSw1xZM0VEmnYA0gZPgF4I/qtJPcVoSC9rFUVqFRUGUL4kuJRZs8VG2jCRt4QtaFxZUSwuqBteEWXCtju9CnkOa+t8ha6naWtBdHJeGK1wQv26rhAj/gUqaUDvi+fT4HrcZ5bAXCoyFtKCbHaUbiGyjOA+P00F5bKUv26rCwsbZ40cjgYxmxG8ELwSRNt5GNnwFZ5kF18KGC3S1TJ3g8Vuno2F8q6uBLxlXNi4vbQkbmt4TYcG4smXMGX+04Luw5Ut5nVNRvU0ZTW0pM4Fzi8oazU4itPQ8Cu09ryqq4JqEWkFsmOfWzAzqtgVhdBKhbQAWp2Q7HKaKP1hcWJH1IeJp2jYUwpoRhalFgVtYBxbOP07vfQlPRQta6/AKDlXFupwsrANcNSew2hepe8rYadzW9YqRwlzGrx6JBroIeAaub25vL1FON/DU+/JhjW7/uPGhrbzSb5lz/Z55LKFF1O+OK919IpgGbeTfN2h4jqO2TktcFyS7Qg3DWyLQJ2gfTdNvHldwQ2o8DM7H2H2/hUyj1UOiMaTrnVDXO/WAxRhgehgknlaIX1rN3dybl2Nz17SgvmnpEasDAtOHwLNWasd6xMWBE7qh6Azz6dgwtAbj5eezA4S57VG/9T0iHCO6SxINF3gPOQiiKSedIfqFQdeZ3noQWF0vUFcvevNBWIdzj7pz30Nix5usP0/+BfAx8qI=')).decode(),end='')" | bash -euo pipefail
+      - name: Publish separate V0.2.157 native observers
+        run: |
+          python3 -c "import base64,zlib; print(zlib.decompress(base64.b64decode('eNqlVdtu2zgQffdXCH2xDDgOL8Nb0PxDHvrSp2KGHNZqbcuQlKTFov++I9nZTVEg2EUIPZDiXM6cOSRHnpobflydf077/mSbm+bjx/XD5/WqDv2xOeO0P3TUdMdzP0zNgyxX1/kex3lr1R9Kc7/stOuxm/j2iYex60/j7ZPamZ12fr1Znfj5baMgRuMexeiARyrY0N1Lhp38N863tNnt+UfpvvI4tZtVV/g0dVPHozj9tWpk0Loqi5RUAWe0jRC15+ojecNItjjSCZyM4Ku1sUaDsuUcZROMxexxfSdBMniIvmA2RpnMqSarlGINMUTSFBQUIq2z9zIJEr+AKRxrKDjnNevtFY0Tv6ogZ0hRGQ8cCI2ORdloUzAluWiiKpesrKgqHziGnJTPyWmj5SPkGhnZc7JZs04S/ddKSh9eV75+0trd9DTyIMzevkx2++l4kOjt2qLSoIO3MUrVpUBgWwCwSEGAngInB8mxJTKYtcFgUgY0uYClAGG9bd4fY7N9E+y3cYEqfskFF7OqZIzNwhpIjKAsVWmfBw0WtLTGCwTJUZx0mIouJZbsAWeo0nfnLDrIMWbrqw/CswY2Qng10Ur3QZyNZg/e21oYQXsiBeyqDuk11HRDOE0HfoveJIUKAu8VJNA2WMnjfRSlQMyxkLRe1+RLikElXTNiitVj8Y7Bo1vofXeM/4b5ynLKVYvGq3AkAuVMGMl671S1IYNRAJVKlk4GV6UTwiOJ4AOHipzThWULcnRAFI3WJlZR1C6UVsi+6EQ6miAzK4e7yKnMrDCT4oIkevDJePcKsbEviAc+MI5vsh2VIMjSa1+rJLKsVYpZCHEaq4akYqi6ijKKC0oUwcRyE0BwmawKwDP2d8f4f9ivrDtfgxBaOGNO5FHIKTE565LzxkdpfSglhECVrBPJKwSqkRJwtUIjzcidMU6AKfSoEVm0XCIbQ9lWRFEIiIaiHL0UtI7ZJwrJOM7sS0RImWbkv1a1HxqBu23a89D1w7aZcPjK06bpTs31dtnJRX0c283dUujYPw6Z5cZp5xv/dnbe7AbG8oV+TixmixWOUvDUyJXdXhw2zf19s6Ro8FSaUz817fwaXAPwj26cXpwLTvMLcHFc/nR1NtvxqYzPnTweH4TID1dA85irwG1DM+p/H4Tfgb+MK7Q5yS73j6epxQWc/s3qimGxGvh8wMztnOGP8maLxf9C3LJdxfOf4i5/dmccBNfu+L10Q3tZjPefhkfeNkvxX/rvy3JztX8eBP2V0yXH6uHz6m+6ei/b')).decode(),end='')" | bash -euo pipefail
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
