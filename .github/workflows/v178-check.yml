@@ -1,0 +1,170 @@
+name: V178 B1 paired Chrome comparison
+on:
+  push:
+    branches: ['qa/v178-b1-360-cdcde79']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check fixed archive and measure 360px in Chrome
+        run: |
+          set -euo pipefail
+          mkdir out
+          echo '81821cef5032553652092933a623a20a0839731c77b0a68cb668ec790becb187  candidates/v0.2.178/candidate.zip' | sha256sum -c -
+          # Apply the fixed ZIP binary delta, then verify both complete archives and trees.
+          python3 - <<'PYTHON'
+          from pathlib import Path
+          from base64 import b64decode
+          data=bytearray(Path('candidates/v0.2.178/candidate.zip').read_bytes())
+          data[77935:77944] = b64decode('xOktRTYNAAAw')
+          data[79530:81364] = b64decode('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')
+          data[697436:697445] = b64decode('xOktRTYNAAAw')
+          Path('B1.zip').write_bytes(data)
+          PYTHON
+          echo 'e1d793a4bbe9aecbfeaac03681dd4b26f7c1349e82a31a9d9ea39526d349e5b5  B1.zip' | sha256sum -c -
+          mkdir -p runtime out/{before,after}
+          unzip -q candidates/v0.2.178/candidate.zip -d runtime/before
+          unzip -q B1.zip -d runtime/after
+          (cd runtime/before && git init -q && git add -f . && git write-tree | tee ../../out/before/tree && grep -Fx dc2837cdaa18659dbc8b31ba0519d96ba39cb0da ../../out/before/tree)
+          (cd runtime/after && git init -q && git add -f . && git write-tree | tee ../../out/after/tree && grep -Fx cdcde79c7d1340f5207d697b56c11505c156af92 ../../out/after/tree)
+          if ! fc-list :lang=zh-tw | grep -q .; then
+            sudo apt-get -qq update
+            sudo apt-get install -y fonts-noto-cjk
+          fi
+          fc-match 'sans-serif:lang=zh-tw'
+          fc-list :lang=zh-tw > out/fonts.txt
+          test -s out/fonts.txt
+          export CHROME="$(command -v google-chrome)"
+          "$CHROME" --version
+          npm install --no-audit --no-fund --ignore-scripts --no-save playwright-core@1.55.0
+          cat > check.cjs <<'JS'
+          const {chromium}=require('playwright-core'), assert=require('node:assert/strict'), fs=require('node:fs');
+          const hash=x=>require('node:crypto').createHash('sha256').update(x).digest('hex');
+          const url=version=>'http://127.0.0.1:8178/'+version+'/game/qa/battle-pause-shell.html';
+          async function run(browser,id){
+           const ctx=await browser.newContext({viewport:{width:360,height:780},deviceScaleFactor:1});
+           const p=await ctx.newPage(), errors=[];
+           p.on('pageerror',e=>errors.push(e.message));
+           await p.route('**/*',route=>route.continue()); // bypass HTTP cache on reload, require fresh 2xx
+           p.on('response',r=>{if(!r.ok())errors.push([r.status(),r.url()])});
+           let tab;
+           for(const version of ['before','after']){
+           const dir='out/'+version+'/';
+           const log=(...args)=>{console.log(version,...args); fs.appendFileSync(dir+'results.txt',require('util').format(...args)+'\n')};
+           await p.goto(url(version));
+           await p.waitForFunction(()=>document.activeElement.id==='start');
+           const read=async(stage)=>{
+            const r=await p.evaluate(async()=>{
+             const req=q=>new Promise((yes,no)=>{q.onsuccess=()=>yes(q.result);q.onerror=()=>no(q.error)});
+             const db=await req(indexedDB.open('InfiniteCastlePlayerPreview177'));
+             const store=db.transaction('receipts','readonly').objectStore('receipts');
+             const [keys,rows]=await Promise.all([req(store.getAllKeys()),req(store.getAll())]);
+             db.close();
+             return {tab:sessionStorage.getItem('infiniteCastlePlayerPreview177TabId'),keys,rows:JSON.stringify(rows)};
+            });
+            const bytes=Buffer.from(r.rows);
+            fs.writeFileSync(dir+id+'-'+stage+'.json',bytes);
+            log('READ',id,stage,r.keys,bytes.length,hash(bytes),r.rows);
+            return r;
+           };
+           const initial=await read('before');
+           assert.ok(initial.tab); tab??=initial.tab; assert.equal(initial.tab,tab);assert.deepEqual(initial.keys,[]);
+           await p.click('#start');
+           await p.waitForFunction(()=>document.querySelector('#phase').textContent==='戰鬥中');
+           if(id!=='win'){
+            if(id==='kills')await p.waitForTimeout(20500);
+            for(const sel of ['#pause','#request-exit','#confirm-exit'])await p.click(sel);
+           }
+           await p.waitForFunction(()=>document.querySelector('#save-status').textContent.includes('結算已保存'),null,{timeout:90000});
+           const original=await read('collapsed');
+           assert.deepEqual(original.keys,[initial.tab+':last']);
+           const rows=JSON.parse(original.rows);assert.equal(rows.length,1);
+           const r=rows[0];
+           assert.equal(r.productionSaveTouched,false);assert.equal(r.wave,1);
+           assert.equal(r.outcome,id==='win'?'win':'loss');
+           assert.equal(r.reason,id==='win'?'natural':'player-confirmed-exit');
+           if(id==='win'){assert.equal(r.gameTimeMs,35000);assert.equal(r.killed,10)}
+           if(id==='kills')assert.equal(r.killed,5);
+           if(id==='zero')assert.equal(r.killed,0);
+           const k=String(10*r.killed), c=id==='win'?'15':'0';
+           assert.deepEqual(r.rewards,{kill:k,clear:c,first:'0'});assert.equal(r.earnedKillGold,k);
+           const total=String(BigInt(k)+BigInt(c));
+           const s=p.locator('#result summary');
+           const layout=async(open,stage)=>{
+            const info=await p.evaluate(()=>{
+             const root=document.querySelector('#result'), d=root.querySelector('details');
+             const nodes=[root,...root.querySelectorAll('*')].filter(el=>el.getClientRects().length);
+             return {width:innerWidth,scroll:document.documentElement.scrollWidth,open:d.open,
+              summaryHeight:d.querySelector('summary').getBoundingClientRect().height,
+              metrics:[...root.querySelectorAll('strong')].map(el=>el.textContent),
+              overflow:nodes.filter(el=>{let b=el.getBoundingClientRect();return b.left<0||b.right>innerWidth||el.scrollWidth>el.clientWidth+1||el.scrollHeight>el.clientHeight+1}).map(el=>el.outerHTML.slice(0,90))};
+            });
+            log('LAYOUT',id,stage,JSON.stringify(info));
+            await p.screenshot({path:dir+id+'-'+stage+'.png',fullPage:true});
+            assert.equal(info.width,360);assert.equal(info.scroll,360);assert.deepEqual(info.overflow,[]);
+            assert.equal(info.open,open);assert.ok(info.summaryHeight>=44);
+            assert.deepEqual(info.metrics.slice(-3),[k,total,'未提供']);
+            if(open)assert.deepEqual(await p.locator('#result dd').allTextContents(),[k,c,'0',total,'未提供']);
+           };
+           await layout(false,'collapsed');
+           for(const input of ['click','Enter','Space']){
+            for(const open of [true,false]){
+             if(input==='click')await s.click();else await s.press(input);
+             await p.getByText((open?'折疊':'展開')+'戰鬥結算詳情',{exact:true}).waitFor({timeout:3000});
+             const stage=input+(open?'-open':'-closed');
+             if(input==='click')await layout(open,stage);
+          if(open && input==='Enter'){
+              const shot=async label=>{
+               const tag=await p.evaluate(()=>document.activeElement.tagName);
+               log('FOCUS',id,label,tag);
+               assert.equal(tag,label==='blur'?'BUTTON':'SUMMARY');
+               assert.deepEqual(await read(label),original);
+               await p.screenshot({path:dir+id+'-'+label+'.png',fullPage:true});
+              };
+              await shot('focus');
+              await s.press('Tab');
+              await shot('blur');
+              await p.keyboard.press('Shift+Tab');
+              await shot('refocus');
+             }
+             assert.deepEqual(await read(stage),original);
+            }
+           }
+           await p.reload();await p.waitForFunction(()=>document.activeElement.id==='start');
+           assert.deepEqual(await read('reload'),original);
+           if(version==='before'){
+            await p.goto(url('after'));
+            await p.waitForFunction(()=>document.activeElement.id==='start');
+            assert.deepEqual(await read('B1-readback'),original);
+           }
+           await p.click('details.panel summary');await p.click('#reset-preview');
+           await p.waitForFunction(()=>document.querySelector('#save-status').textContent.includes('已清除'));
+           assert.deepEqual(await read('reset'),initial);
+           assert.deepEqual(errors,[]);
+           log('PASS',id);
+           }
+           await ctx.close();
+          }
+          (async()=>{
+           const browser=await chromium.launch({executablePath:process.env.CHROME});
+           try{
+            console.log('Chrome',browser.version());
+            const results=await Promise.allSettled(['zero','kills','win'].map(id=>run(browser,id)));
+            for(const r of results)if(r.status==='rejected'){console.error(r.reason);process.exitCode=1}
+           }finally{await browser.close()}
+          })().catch(e=>{console.error(e);process.exitCode=1});
+          JS
+          python3 -m http.server 8178 --bind 127.0.0.1 --directory runtime > out/http.log 2>&1 &
+          trap 'kill $!' EXIT
+          node check.cjs 2>&1 | tee out/results.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v178-b1-paired
+          path: out/
