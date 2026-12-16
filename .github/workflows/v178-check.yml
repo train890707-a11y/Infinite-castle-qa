@@ -30,7 +30,8 @@ jobs:
            const ctx=await browser.newContext({viewport:{width:360,height:780},deviceScaleFactor:1});
            const p=await ctx.newPage(), errors=[];
            p.on('pageerror',e=>errors.push(e.message));
-           p.on('response',r=>{if(!r.ok())errors.push(r.url())});
+           await p.route('**/*',route=>route.continue()); // bypass HTTP cache on reload, require fresh 2xx
+           p.on('response',r=>{if(!r.ok())errors.push([r.status(),r.url()])});
            await p.goto(url);
            await p.waitForFunction(()=>document.activeElement.id==='start');
            const read=async(stage)=>{
