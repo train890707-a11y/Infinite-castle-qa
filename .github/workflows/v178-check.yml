@@ -1,0 +1,124 @@
+name: V178 Chrome receipt verification
+on:
+  push:
+    branches: ['qa/v178-360-receipts-dc2837c']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check fixed archive and measure 360px in Chrome
+        run: |
+          set -euo pipefail
+          mkdir out
+          echo '81821cef5032553652092933a623a20a0839731c77b0a68cb668ec790becb187  candidates/v0.2.178/candidate.zip' | sha256sum -c -
+          unzip -q candidates/v0.2.178/candidate.zip -d runtime
+          (cd runtime && git init -q && git add -f . && git write-tree | tee ../out/tree && grep -Fx dc2837cdaa18659dbc8b31ba0519d96ba39cb0da ../out/tree)
+          export CHROME="$(command -v google-chrome)"
+          "$CHROME" --version
+          npm install --no-audit --no-fund --ignore-scripts --no-save playwright-core@1.55.0
+          cat > check.cjs <<'JS'
+          const {chromium}=require('playwright-core'), assert=require('node:assert/strict'), fs=require('node:fs');
+          const hash=x=>require('node:crypto').createHash('sha256').update(x).digest('hex');
+          const url='http://127.0.0.1:8178/game/qa/battle-pause-shell.html';
+          async function run(browser,id){
+           const ctx=await browser.newContext({viewport:{width:360,height:780},deviceScaleFactor:1});
+           const p=await ctx.newPage(), errors=[];
+           p.on('pageerror',e=>errors.push(e.message));
+           p.on('response',r=>{if(!r.ok())errors.push(r.url())});
+           await p.goto(url);
+           await p.waitForFunction(()=>document.activeElement.id==='start');
+           const read=async(stage)=>{
+            const r=await p.evaluate(async()=>{
+             const req=q=>new Promise((yes,no)=>{q.onsuccess=()=>yes(q.result);q.onerror=()=>no(q.error)});
+             const db=await req(indexedDB.open('InfiniteCastlePlayerPreview177'));
+             const store=db.transaction('receipts','readonly').objectStore('receipts');
+             const [keys,rows]=await Promise.all([req(store.getAllKeys()),req(store.getAll())]);
+             db.close();
+             return {tab:sessionStorage.getItem('infiniteCastlePlayerPreview177TabId'),keys,rows:JSON.stringify(rows)};
+            });
+            const bytes=Buffer.from(r.rows);
+            fs.writeFileSync('out/'+id+'-'+stage+'.json',bytes);
+            console.log('READ',id,stage,r.keys,bytes.length,hash(bytes),r.rows);
+            return r;
+           };
+           const initial=await read('before');
+           assert.ok(initial.tab);assert.deepEqual(initial.keys,[]);
+           await p.click('#start');
+           await p.waitForFunction(()=>document.querySelector('#phase').textContent==='戰鬥中');
+           if(id!=='win'){
+            if(id==='kills')await p.waitForTimeout(18000);
+            for(const sel of ['#pause','#request-exit','#confirm-exit'])await p.click(sel);
+           }
+           await p.waitForFunction(()=>document.querySelector('#save-status').textContent.includes('結算已保存'),null,{timeout:90000});
+           const original=await read('collapsed');
+           assert.deepEqual(original.keys,[initial.tab+':last']);
+           const rows=JSON.parse(original.rows);assert.equal(rows.length,1);
+           const r=rows[0];
+           assert.equal(r.productionSaveTouched,false);assert.equal(r.wave,1);
+           assert.equal(r.outcome,id==='win'?'win':'loss');
+           assert.equal(r.reason,id==='win'?'natural':'player-confirmed-exit');
+           if(id==='win'){assert.equal(r.gameTimeMs,35000);assert.equal(r.killed,10)}
+           if(id==='kills')assert.ok(r.killed>0);
+           if(id==='zero')assert.equal(r.killed,0);
+           const k=String(10*r.killed), c=id==='win'?'15':'0';
+           assert.deepEqual(r.rewards,{kill:k,clear:c,first:'0'});assert.equal(r.earnedKillGold,k);
+           const total=String(BigInt(k)+BigInt(c));
+           const s=p.locator('#result summary');
+           const layout=async(open,stage)=>{
+            const info=await p.evaluate(()=>{
+             const root=document.querySelector('#result'), d=root.querySelector('details');
+             const nodes=[root,...root.querySelectorAll('*')].filter(el=>el.getClientRects().length);
+             return {width:innerWidth,scroll:document.documentElement.scrollWidth,open:d.open,
+              summaryHeight:d.querySelector('summary').getBoundingClientRect().height,
+              metrics:[...root.querySelectorAll('strong')].map(el=>el.textContent),
+              overflow:nodes.filter(el=>{let b=el.getBoundingClientRect();return b.left<0||b.right>innerWidth||el.scrollWidth>el.clientWidth+1||el.scrollHeight>el.clientHeight+1}).map(el=>el.outerHTML.slice(0,90))};
+            });
+            console.log('LAYOUT',id,stage,JSON.stringify(info));
+            await p.screenshot({path:'out/'+id+'-'+stage+'.png',fullPage:true});
+            assert.equal(info.width,360);assert.equal(info.scroll,360);assert.deepEqual(info.overflow,[]);
+            assert.equal(info.open,open);assert.ok(info.summaryHeight>=44);
+            assert.deepEqual(info.metrics.slice(-3),[k,total,'未提供']);
+            if(open)assert.deepEqual(await p.locator('#result dd').allTextContents(),[k,c,'0',total,'未提供']);
+           };
+           await layout(false,'collapsed');
+           for(const input of ['click','Enter','Space']){
+            for(const open of [true,false]){
+             if(input==='click')await s.click();else await s.press(input);
+             await p.getByText((open?'折疊':'展開')+'戰鬥結算詳情',{exact:true}).waitFor({timeout:3000});
+             const stage=input+(open?'-open':'-closed');
+             if(input==='click')await layout(open,stage);
+             assert.deepEqual(await read(stage),original);
+            }
+           }
+           await p.reload();await p.waitForFunction(()=>document.activeElement.id==='start');
+           assert.deepEqual(await read('reload'),original);
+           await p.click('details.panel summary');await p.click('#reset-preview');
+           await p.waitForFunction(()=>document.querySelector('#save-status').textContent.includes('已清除'));
+           assert.deepEqual(await read('reset'),initial);
+           assert.deepEqual(errors,[]);
+           console.log('PASS',id);
+           await ctx.close();
+          }
+          (async()=>{
+           const browser=await chromium.launch({executablePath:process.env.CHROME});
+           try{
+            console.log('Chrome',browser.version());
+            const results=await Promise.allSettled(['zero','kills','win'].map(id=>run(browser,id)));
+            for(const r of results)if(r.status==='rejected'){console.error(r.reason);process.exitCode=1}
+           }finally{await browser.close()}
+          })().catch(e=>{console.error(e);process.exitCode=1});
+          JS
+          python3 -m http.server 8178 --bind 127.0.0.1 --directory runtime > out/http.log 2>&1 &
+          trap 'kill $!' EXIT
+          node check.cjs 2>&1 | tee out/results.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v178-360-receipts
+          path: out/
