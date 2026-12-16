@@ -258,37 +258,7 @@ jobs:
           PY
       - name: Verify and add immutable V0.2.39 runtime
         run: |
-          set -eu
-          python3 - <<'PY'
-          import hashlib, pathlib, stat, zipfile
-          root = pathlib.Path('site')
-          destination = root / 'versions/v0.2.39'
-          archive = pathlib.Path('candidates/v0.2.39/candidate.zip')
-          assert hashlib.sha256(archive.read_bytes()).hexdigest() == '675de1f0c9338fcc48d37beb11176926c2158d80ab37469bf4de864c78775dce'
-          expected = {}
-          for line in pathlib.Path('candidates/v0.2.39/sha256.txt').read_text().splitlines():
-              digest, path = line.split('  ', 1)
-              assert path not in expected and len(digest) == 64
-              expected[path] = digest
-          assert len(expected) == 74
-          original = {str(p.relative_to(root)): hashlib.sha256(p.read_bytes()).hexdigest() for p in root.rglob('*') if p.is_file()}
-          assert not destination.exists()
-          with zipfile.ZipFile(archive) as z:
-              assert len(z.infolist()) == 74 and set(z.namelist()) == set(expected)
-              assert z.testzip() is None
-              for entry in z.infolist():
-                  p = pathlib.PurePosixPath(entry.filename)
-                  assert not p.is_absolute() and '..' not in p.parts and '\\' not in entry.filename
-                  assert not entry.is_dir() and not stat.S_ISLNK(entry.external_attr >> 16)
-                  assert hashlib.sha256(z.read(entry)).hexdigest() == expected[entry.filename]
-              z.extractall(destination)
-          actual = {str(p.relative_to(destination)): hashlib.sha256(p.read_bytes()).hexdigest() for p in destination.rglob('*') if p.is_file()}
-          assert actual == expected
-          assert all(hashlib.sha256((root / p).read_bytes()).hexdigest() == h for p, h in original.items())
-          assert 'V0.2.39' in (destination / 'game/index.html').read_text()
-          assert 'V0.2.39' in (destination / 'game/qa/index.html').read_text()
-          print('PASS: fixed ZIP SHA-256; 74/74 whitelist; all prior QA versions unchanged; both V0.2.39 entry versions')
-          PY
+          python3 -c "import base64,hashlib,sys,zlib; p=zlib.decompress(base64.b64decode('eNqdVdtOGzEQfd+v8Jt3q+CQC5sLF4mXqqgVShWpEhQUeXdns5Y2Xtd2IKTi3zveGwsUqJqXRPbMmXPGZyYGLDmAracebFbIETkgJyd0cUU9sVGFtiTjJstF1COK2+qHsdz2yF6oVOTg6aKw5LS5ZQv89qkRFmjgJWCskNyKQmJIGdkn9A60wRPTvztkQzaaUY/rOBN38Aom5jIRCbfQxvbbI4YEsAQ3Bp5YMpPx4VHo14BMA09W0QMC+EHAMtglYo2c/ICcnhIaTo4SGKSH8Ww0mqZxPJ4mo0kE0WAwmISzYRgPB0fTZHrIo9FkHM6idJzANBzHk+kEM2OgHuwUxBYSZP770UsLTXIhgQj5sZCKKbM7S4OKp4UdMmNG5cI6GOQ89wh+KtLVC2Ald1dF+ZQQ2iODoAyrW1FGSWw1smj5YX2Sg/QrqFJ+OC6zmpCfLu8W4auQprEuqQkp0yZjr9Bijc+aO9XGal8h/xxf+Q5WtvDdMwfB/OWTqHcewzVOOb4ul+l1XkQ+/UQDIlKimDAr5zQ/eGxIOXUdbzHYCWMR1bsXqL12JrsW6rPLq80QYIPIft5tlRO3Z0KmRS4ckVpg2S0DFu8k30Dnzh223egi7RnKslgZ1QhDLgsJ5bVTBtLqB6euW6ri4T6qa/uthkVhxK60TZnInBZHI2gzOl0ou8MjU+Rbix0qmVPGaGMAxRTX1lTnNzft+XPovyFXEYieCF0Du2M3/Gy5ulh+u/xaE0TbgkY7rLi1mpydkUH4iusLM+xLM1T5rwezteRzlrcl6N7V0zy2PM/9jglwFcR2+5Ypu4H/6c2u4T62aEPmSU17g7xf1Pfr1aiC9zdWVrHp4Q8k1Iwhw2W7ceFNBfqjXqwuqivdbd81drIvZAI7ltlN/nz5/DvCL/42iNJC4m5anC+Xc5KKHe6f64sFWX45P0C1xzhhfRyy+wx5u2E4di0hmITavp+T5u+BbGWccbmG5JhEBc51zamepyYM/wMWV94fgxc4vg==',validate=True)); assert hashlib.sha256(p).hexdigest()=='728dd03bac5317ab43a5e02c1b6039670fc24ec38a2c28600992c23a12245f96'; sys.stdout.buffer.write(p)" | bash -euo pipefail
       - name: Verify and add immutable V0.2.40 runtime
         run: |
           python3 -c "import base64,hashlib,sys,zlib; p=zlib.decompress(base64.b64decode('eNqdVdtOGzEQfd+v8Jt3q+CEXBYSLhIvVVErlCpSJSgo8u7OZi1tvK7thJCKf+94byxQoGpeEtkzZ84Zn5kYsOQANp56sFkhR+SAnJ7S+TX1xFoV2pKMmywXUY8obqsfxnLbI3uhUpGDp4vCkrPmls3x26dGWKCBl4CxQnIrCokhZWSf0C1ogyemvx2wIRsPqMd1nIktvIKJuUxEwi20sf32iCEBLMGNgSeWzGR8OAn9GpBp4MkyekAAPwhYBrtErJCTH5CzM0LHx5M44dMwHY0GkPBRyqeTNI5G03QyPJqEg+Pp8SCKwyRMYRxF0TgNYRiF6SAchTAejIB6sFMQW0iQ+e9HLy00yYUEIuTHQiqmzO4sDSqeFnbIjBmVC+tgkPPMI/ipSFcvgJXcXRXlU0JojxwGZVjdijJKYquRRcsP65McpF9BlfLDcZnVhPx0eXcIX4U0jXVJTUiZdhR6hRYrfNbcqTZW+wr55/jKW1jawnfPHASzl0+i3nkM1zjl+Lpcpld5Efn0Ew2ISIliwiyd0/zgsSHl1HW8xWAnjEVU716g9tqZ7Eaozy6vNkOADSL7WbdVTtyeCZkWuXBEaoFltwxYvJN8DZ07d9h2o4u0ZyjLYmVUIwy5KiSU104ZSKsfnLpuqYqH+6iu7Tca5oURu9I2ZSJzWhyNoM3odKHsDo9MkW8sdqhkThmjjQEUU1xbU53f3rbnz6H/hlxFIHoidA3sjt3ws8XycvHt6mtNEG0LGu2w5NZqcn5ODsNXXF+YYV+aocp/PZitJZ+zvCtB966e5rHlee53TICrILabt0zZDfxPb3YN97FFGzJPatob5P2ivl+vRhW8v7Gyik0PfyChZgwZLtu1C28q0B/1YnVRXelu+66wk30hE9ixzK7z58vn3xF+8bdBlBYSd9P8YrGYkVTscP/cXM7J4svFAao9wQnr45DdZ8jbDcOJawnBJNT2/YI0fw9kI+OMyxUkJyQqcK5rTvU8NWH4HzC/9v4A7Kw5Rw==',validate=True)); assert hashlib.sha256(p).hexdigest()=='68498a1eab7a3908961b85d0beb7cfa972583bf18c7a5bacb8d402e1260587f3'; sys.stdout.buffer.write(p)" | bash -euo pipefail
@@ -1470,6 +1440,9 @@ jobs:
       - name: Publish separate V0.2.177 B10 native observers
         run: |
           python3 -c "import base64,hashlib,sys,zlib; p=zlib.decompress(base64.b64decode('eNqllc1u2zgQx+9+CqEXy4CjcPjNoHmHHPbSUzFDDmttbcuQlKTFou++I8XZbbFAdhfRSaLm4zd/coYTz80NP24u3+fDcDbNTfPx4/bh03ZTx+HUXHA+HHtq+tNlGOfmQT431/cDTsuvzXAszf36p91O/cy3TzxO/XCebp9UpzsIYbvbnPn5X4xuCJQYTgcUwyOeqGBDd69ZOlnXzre06w78rfRfeJrb3aYvfJ77uedJnP7YNPLQNlafkJljLsXlZFnbnNCU6nLUphSNiihFXTAa77LTBJltzBSiKYFgeydBDGtQLgbIWntDlUMqGsAEH7MFysBZlawdozVOWDmBI2sCpVIlrNrurzTVB4RAYp6iz+yNc0bCGEPeoeKcgs/eB7dmJayhai8RjOSoCUkbMgTVVJ9z1p6MtTmgRP+xkdLHnyvfPgG4m4EmHkXd29eX7jCfjhK93RpUYCF4E2PUWIoNbIq1WAjIoqfAydnk2BBpzKAx6JQt6lysoWDDdt+8P8Zu/ybs79OKCqKNaAtahagsxqAh2WIJUqzVeyQwOXJK1nj2hKQ4MamMMRljvIcFVcdqU2Sy1alaOEcFuTiF7NmmpGXPCYsWQRFDDcZqiIoDk1GqyIbXn1HTDeE8H/kteZMUWqB4r2yyyxZHHb0X/CKHKxayHKAmX1IMKkHNiFKMx+IdW49ulffdMf4b81VljrrKWQ2kiyvOQ2LpiQAlmxqC0cplJX1kknQNK5/JFFA1GV91XdogryorA1wc5CiUkNCCSLd0i9LW6EzEQKpizYY4CC9CcZFgCUjgGH4i1uaVeOQj4/Sm2lFJa+fsra8VEhkGabAsCRxgBZtUDBVq0DIDgvIWmTiCt8FJGSpYXtjfHeP/sV9VV3IiLYZSIeTKuviakkquynzLidhrnyHLqCKuKcYqA0COPgsmRZkgUNY2VFGAlA6kfExZtitE64rBIh0CXpvoAzsmQIlNVSeS/UnWKZutDuwX8h+bOoyN4O6b9jL2w7hvZhy/8Lxr+nNznS6dDOvT1O7u1kKn4XHMLBOnXab+7eK860bG8pm+zyxmqxVOUvDcyMhuXxx2zf19s6Zo8Fya8zA37XIjXAPwt36aX50LzssN8OK4rvR1Mev4XKbnXi6QDyLkhyvQ8ixV4L6hhfrvC+FX8NfnirYk6fLweJ5bXOHgF6srw2o18uWImdslwz/KWyxW/xfh1t9VPP8q7mWlu+AoXN3pa+nH9uVjuv9tfOR9sxb/efi6fu6u9s+j0F81XXNsHj5t/gS9gTQU',validate=True)); assert hashlib.sha256(p).hexdigest()=='3d47354208ee3c0b9e4326a838939f7069537faaaffd75c1286dc75d31168787'; sys.stdout.buffer.write(p)" | bash -euo pipefail
+      - name: Publish exact isolated B10 collision harness
+        run: |
+          python3 -c "import base64,hashlib,sys,zlib; p=zlib.decompress(base64.b64decode('eNqNj8FuhCAQhu8+BTWb7AlBFJDDXvZNAIdigqt10HSTPnypTXpoeuhtZvLln+9HyITCXh03nDKwAzaclgeygzeiabWmruXs1c7A3mwVbveWU7+sT4qAX2BZUprOKdrtUY5NzHOqMmDJDaS+HMzZnBPQ1e4IFCOkdDL1N/RS3p/YJdQV+LiQqx953xnTt8oAhF6OAygwksteDCpoP4BWko/OmU565UXoOtNpOXLZOinMQEiY3vO+wa8a/5S/kg+C0QqpcJ8J9YRWfiX135nF+sf+E6j2ZjQ=',validate=True)); assert hashlib.sha256(p).hexdigest()=='3de6e5f4be37822991a56a35ba420f19d42aad05f4cac2463ad3f6afff1cb437'; sys.stdout.buffer.write(p)" | bash -euo pipefail
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site

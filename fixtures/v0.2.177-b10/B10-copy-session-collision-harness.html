@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>V177 B10｜opener 複製 sessionStorage 碰撞測具</title>
+<style>
+:root{color-scheme:dark;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:#0b1220;color:#e5e7eb}
+*{box-sizing:border-box}body{margin:0;padding:16px}main{max-width:980px;margin:auto}h1{font-size:1.45rem;margin:0 0 8px}.note{color:#cbd5e1;line-height:1.55}.card{background:#172337;border:1px solid #475569;border-radius:12px;padding:14px;margin:12px 0}.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}label{display:block;font-weight:650;margin:8px 0 5px}input{width:100%;min-height:42px;padding:8px 10px;border:1px solid #64748b;border-radius:8px;background:#0f172a;color:#f8fafc;font:inherit}button{min-height:44px;padding:9px 14px;border:1px solid #64748b;border-radius:8px;background:#29415f;color:#fff;font:inherit;font-weight:650;cursor:pointer}button:disabled{opacity:.4;cursor:not-allowed}button.primary{background:#145b86;border-color:#4b9ccc}button.danger{background:#7f2933;border-color:#c76b75}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.metric{padding:10px;background:#0f172a;border-radius:8px;min-width:0}.k{color:#94a3b8;font-size:.8rem}.v{font: .9rem ui-monospace,monospace;overflow-wrap:anywhere;margin-top:5px}.ok{color:#86efac}.bad{color:#fca5a5}.warn{color:#fcd34d}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#0f172a;border:1px solid #334155;border-radius:8px;padding:10px;max-height:340px;overflow:auto;font-size:.8rem}.small{font-size:.82rem;color:#94a3b8}.steps li{margin:7px 0;line-height:1.45}@media(max-width:640px){.grid{grid-template-columns:1fr}body{padding:10px}}
+</style>
+</head>
+<body>
+<main id="controller" hidden>
+  <h1>V0.2.177 B10｜opener 複製 sessionStorage 碰撞測具</h1>
+  <p class="note"><strong>測試範圍：</strong>只驗證應用層中，兩個同源視窗由同一 opener 複製相同 sessionStorage 後，未修改的 B10 頁面能否透過既有 BroadcastChannel 碰撞處理分配不同分頁 ID。這不是 Chrome 原生「複製分頁」選單的完全等價測試，也不修改固定 ZIP。</p>
+  <section class="card">
+    <label for="target">B10 固定候選頁面 URL（同源）</label>
+    <input id="target" spellcheck="false">
+    <p class="small">預設為本測具同資料夾的 battle-pause-shell.html?v=021771。請 Dot 將本 HTML 單獨放在隔離 Pages 的同一 /game/qa/ 資料夾，不要加入固定候選 ZIP。</p>
+    <div class="row"><button id="open-pair" class="primary">建立 A／B 碰撞視窗</button><button id="read-data">讀取 A／B QA 資料</button><button id="close-pair">關閉 A／B 視窗</button></div>
+    <p id="status" role="status" aria-live="polite" class="note">尚未開始。建立視窗後，請先確認碰撞前 ID 相同、碰撞後 ID 不同。</p>
+  </section>
+  <section class="card">
+    <h2>分頁識別紀錄</h2>
+    <div class="grid">
+      <div class="metric"><div class="k">預置／碰撞前 ID</div><div class="v" id="seed">—</div></div>
+      <div class="metric"><div class="k">A helper 讀到的碰撞前 ID</div><div class="v" id="pre-a">等待 A</div></div>
+      <div class="metric"><div class="k">B helper 讀到的碰撞前 ID</div><div class="v" id="pre-b">等待 B</div></div>
+      <div class="metric"><div class="k">A B10 啟動後 ID</div><div class="v" id="post-a">等待 A</div></div>
+      <div class="metric"><div class="k">B B10 啟動後 ID</div><div class="v" id="post-b">等待 B</div></div>
+      <div class="metric"><div class="k">碰撞結果</div><div class="v" id="collision">尚未驗證</div></div>
+    </div>
+  </section>
+  <section class="card">
+    <h2>A／B QA 資料（唯讀觀察）</h2>
+    <div class="row"><button id="reset-b" class="danger" disabled>透過 B 頁面重置 B</button><button id="reset-a" class="danger" disabled>透過 A 頁面重置 A</button><button id="read-data-2">重新讀取兩頁資料</button></div>
+    <div class="grid" style="margin-top:10px">
+      <div class="metric"><h3>A 分頁</h3><div class="k">visual / last</div><pre id="data-a">—</pre></div>
+      <div class="metric"><h3>B 分頁</h3><div class="k">visual / last</div><pre id="data-b">—</pre></div>
+    </div>
+    <p class="small">本測具只對 IndexedDB 的 settings／receipts object store 執行 readonly get。重置按鈕只呼叫各分頁原有的 reset-preview 按鈕，不直接修改資料庫。DB：InfiniteCastlePlayerPreview177。</p>
+  </section>
+  <section class="card">
+    <h2>Dot 操作步驟</h2>
+    <ol class="steps">
+      <li>在隔離 Pages 開啟本測具，確認 B10 target 指向同一隔離版本的未修改 battle-pause-shell.html。</li>
+      <li>按「建立 A／B 碰撞視窗」。本測具在使用者點擊事件內先把 QA tab ID 設為已知 seed，再透過同源 <code>window.open()</code> 開啟兩個 helper；兩者會複製 opener 的 sessionStorage。</li>
+      <li>helper 先回報其載入瞬間讀到的 ID，再立即導向未修改 B10。應看到 pre-A = pre-B = seed；B10 的 BroadcastChannel 處理完成後，post-A 與 post-B 必須不同。</li>
+      <li>在 A：開始 Wave 1、暫停、將特效選「完整」、勾選傷害數字、返回，再確認退出。A 自己刷新一次，應仍讀回完整／開啟及 loss／Wave 1 收據。</li>
+      <li>在 B：先確認仍為預設簡化／不顯示且沒有 A 的退出收據。再於 B 自己建立不同視覺設定及一筆 QA 收據，讓兩頁都各有資料。</li>
+      <li>回本測具按「讀取 A／B QA 資料」；應看到 A、B 各自不同的 settings／receipt。</li>
+      <li>按「透過 B 頁面重置 B」，再讀取：B 的 visual／last 應消失或回預設，A 的完整／開啟及收據必須仍在。</li>
+      <li>要驗證反向重置，請先在 B 重新建立一組不同設定及收據，再按「透過 A 頁面重置 A」；讀取後 A 自己的資料應清除，B 新建立的資料必須仍在。這可分別證明 A→B、B→A 兩個方向。</li>
+      <li>另可再建立一組 A／B 後由 A、B 各自刷新，確認 ID 各自保持、不恢復進行中戰鬥，並各自重置。每輪關閉舊視窗、重新建立新的 pair。</li>
+    </ol>
+  </section>
+  <section class="card">
+    <h2>預期判定</h2>
+    <ul class="steps">
+      <li><span class="ok">通過：</span>兩 helper 載入時的 pre ID 完全相同；B10 初始化後 ID 不同。</li>
+      <li><span class="ok">通過：</span>A 刷新保留 A 的設定／收據，B 仍讀自己的狀態；反之亦然。</li>
+      <li><span class="ok">通過：</span>B 重置只刪 B 的兩筆 key；A 資料不變。A 重置亦同。</li>
+      <li><span class="bad">失敗：</span>碰撞後 ID 仍相同、任何一方讀到對方收據、或一頁重置刪除另一頁資料。</li>
+      <li><span class="warn">範圍限制：</span>這是同源 opener 複製 sessionStorage 的應用層碰撞驗證；不代表使用 Chrome 原生分頁選單執行了「複製分頁」。</li>
+    </ul>
+  </section>
+  <section class="card"><h2>執行紀錄</h2><pre id="log" aria-live="polite"></pre></section>
+</main>
+<script>
+(() => {
+  const TAB_KEY='infiniteCastlePlayerPreview177TabId';
+  const DB_NAME='InfiniteCastlePlayerPreview177';
+  const CHANNEL='InfiniteCastlePlayerPreview177:tab-identity';
+  const $=id=>document.getElementById(id);
+  const params=new URLSearchParams(location.search);
+  const isChild=params.get('b10Child')==='1';
+  const uid=()=>crypto.randomUUID?crypto.randomUUID():Array.from(crypto.getRandomValues(new Uint8Array(16)),x=>x.toString(16).padStart(2,'0')).join('');
+  const validTarget=value=>{const u=new URL(value,location.href);return u.origin===location.origin&&/\/game\/qa\/battle-pause-shell\.html$/.test(u.pathname)&&u.searchParams.get('v')==='021771';};
+
+  if(isChild){
+    const run=params.get('run'),role=params.get('role'),target=params.get('target');
+    let copied=null;try{copied=sessionStorage.getItem(TAB_KEY);}catch{}
+    if(window.opener&&!window.opener.closed){window.opener.postMessage({type:'b10-copy-pre-id',run,role,tabId:copied,href:location.href},location.origin);}
+    try{if(!validTarget(target))throw new Error('target 必須是同源且 v=021771 的 battle-pause-shell.html');location.replace(new URL(target,location.href).href);}
+    catch(e){document.body.textContent='B10 helper 導向失敗：'+e.message;}
+    return;
+  }
+
+  $('controller').hidden=false;
+  $('target').value=new URL('./battle-pause-shell.html?v=021771',location.href).href;
+  let run=null,seed=null,A=null,B=null,pre={A:null,B:null},post={A:null,B:null},interval=null;
+  const records=[];
+  function log(message,data){const row={time:new Date().toISOString(),message,...(data||{})};records.push(row);$('log').textContent=records.map(x=>JSON.stringify(x)).join('\n');}
+  function show(id,value,cls){$(id).textContent=value??'—';if(cls)$(id).className='v '+cls;}
+  function setStatus(message,cls='note'){$('status').textContent=message;$('status').className=cls;}
+  function updateCollision(){const sameBefore=pre.A&&pre.B&&pre.A===pre.B&&pre.A===seed;const differentAfter=post.A&&post.B&&post.A!==post.B;show('collision',sameBefore&&differentAfter?'通過：碰撞前相同、碰撞後分離':'等待／未通過',sameBefore&&differentAfter?'ok':'warn');}
+  function postId(w){try{return w&&!w.closed?w.sessionStorage.getItem(TAB_KEY):null;}catch(e){return 'ERROR:'+e.message;}}
+  function setPost(){post.A=postId(A);post.B=postId(B);show('post-a',post.A);show('post-b',post.B);updateCollision();}
+  function receive(event){if(event.origin!==location.origin||!event.data||event.data.type!=='b10-copy-pre-id'||event.data.run!==run)return;const role=event.data.role;if(role!=='A'&&role!=='B')return;pre[role]=event.data.tabId;show(role==='A'?'pre-a':'pre-b',event.data.tabId);log('helper observed pre-B10 sessionStorage id',{role,tabId:event.data.tabId});updateCollision();}
+  window.addEventListener('message',receive);
+
+  async function readKeys(id){
+    if(!id)return {error:'分頁 ID 尚未取得'};
+    if(typeof indexedDB.databases==='function'){
+      const names=await indexedDB.databases();
+      if(!names.some(x=>x.name===DB_NAME))return {error:'QA IndexedDB 尚未建立'};
+    }
+    const db=await new Promise((resolve,reject)=>{const req=indexedDB.open(DB_NAME);req.onupgradeneeded=()=>{req.transaction.abort();reject(new Error('拒絕建立新 DB；預期 B10 頁先建立 QA DB'));};req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error||new Error('IndexedDB open failed'));});
+    try{return await new Promise((resolve,reject)=>{const t=db.transaction(['settings','receipts'],'readonly'),a=t.objectStore('settings').get(id+':visual'),b=t.objectStore('receipts').get(id+':last');let av,bv;a.onsuccess=()=>{av=a.result??null;};b.onsuccess=()=>{bv=b.result??null;};t.oncomplete=()=>resolve({tabId:id,visual:av,receipt:bv});t.onerror=()=>reject(t.error||new Error('readonly transaction failed'));});}
+    finally{db.close();}
+  }
+  async function readBoth(){try{const [a,b]=await Promise.all([readKeys(post.A),readKeys(post.B)]);$('data-a').textContent=JSON.stringify(a,null,2);$('data-b').textContent=JSON.stringify(b,null,2);log('readonly QA IndexedDB snapshot',{A:a,B:b});return {A:a,B:b};}catch(e){setStatus('唯讀讀取失敗：'+e.message,'bad');log('readonly database inspection failed',{error:e.message});}}
+  async function reset(role){const w=role==='A'?A:B;if(!w||w.closed){setStatus(role+' 視窗不存在或已關閉','bad');return;}try{const button=w.document.getElementById('reset-preview');if(!button)throw new Error('找不到原頁面的 reset-preview 按鈕');button.click();log('triggered original page reset button',{role});await new Promise(r=>setTimeout(r,250));await readBoth();}catch(e){setStatus(role+' 重置觸發失敗：'+e.message,'bad');log('reset failed',{role,error:e.message});}}
+  $('read-data').addEventListener('click',readBoth);$('read-data-2').addEventListener('click',readBoth);
+  $('reset-a').addEventListener('click',()=>reset('A'));$('reset-b').addEventListener('click',()=>reset('B'));
+  $('close-pair').addEventListener('click',()=>{clearInterval(interval);interval=null;for(const w of [A,B])try{if(w&&!w.closed)w.close();}catch{}A=B=null;$('reset-a').disabled=$('reset-b').disabled=true;setStatus('A／B 已關閉；可建立新一輪。');log('closed A/B windows');});
+  $('open-pair').addEventListener('click',()=>{
+    clearInterval(interval);interval=null;
+    const target=$('target').value.trim();
+    try{if(!validTarget(target))throw new Error('目標必須是同源 /game/qa/battle-pause-shell.html?v=021771');}
+    catch(e){setStatus(e.message,'bad');return;}
+    if((A&&!A.closed)||(B&&!B.closed)){setStatus('請先關閉上一輪 A／B 視窗，避免多輪混淆。','warn');return;}
+    run=uid();seed=uid();pre={A:null,B:null};post={A:null,B:null};records.length=0;$('log').textContent='';
+    try{sessionStorage.setItem(TAB_KEY,seed);}catch(e){setStatus('無法設定 opener sessionStorage：'+e.message,'bad');return;}
+    show('seed',seed);show('pre-a','等待 A');show('pre-b','等待 B');show('post-a','等待 A');show('post-b','等待 B');show('collision','等待 helper');
+    const helperBase=new URL(location.pathname,location.origin);
+    const child=(role)=>{const u=new URL(helperBase);u.searchParams.set('b10Child','1');u.searchParams.set('run',run);u.searchParams.set('role',role);u.searchParams.set('target',target);return u.href;};
+    // Both window.open calls occur synchronously in this trusted user click. No noopener:
+    // the browser copies this same-origin opener's sessionStorage into each new context.
+    A=window.open(child('A'),'B10_copy_collision_A');
+    B=window.open(child('B'),'B10_copy_collision_B');
+    if(!A||!B){setStatus('Chrome 阻擋了其中一個彈出視窗；請允許此隔離 Pages 開啟兩個彈出視窗，再重試。','bad');log('popup blocked',{A:!!A,B:!!B});return;}
+    $('reset-a').disabled=$('reset-b').disabled=false;
+    setStatus('A／B 已開啟。等待 helper 回報複製前 ID 與 B10 碰撞處理後 ID…');
+    log('created two same-origin opener windows with one seeded tab id',{seed,target});
+    let tries=0;interval=setInterval(()=>{tries++;setPost();if(post.A&&post.B&&post.A!=='ERROR'&&post.B!=='ERROR'&&pre.A&&pre.B){clearInterval(interval);interval=null;const ok=pre.A===seed&&pre.B===seed&&post.A!==post.B;setStatus(ok?'碰撞驗證通過：兩頁載入時取得相同 ID，B10 初始化後已分離。':'碰撞驗證未通過：請檢查 helper pre ID、B10 post ID 與 Console。',ok?'ok':'bad');log('collision check finished',{pre,post,seed,passed:ok});}if(tries>80){clearInterval(interval);interval=null;setStatus('等待超時。請確認彈出視窗、同源 target 及 BroadcastChannel 可用。','bad');log('collision wait timed out',{pre,post,seed});}},100);
+  });
+})();
+</script>
+</body>
+</html>
