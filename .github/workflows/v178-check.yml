@@ -19,6 +19,13 @@ jobs:
           echo '81821cef5032553652092933a623a20a0839731c77b0a68cb668ec790becb187  candidates/v0.2.178/candidate.zip' | sha256sum -c -
           unzip -q candidates/v0.2.178/candidate.zip -d runtime
           (cd runtime && git init -q && git add -f . && git write-tree | tee ../out/tree && grep -Fx dc2837cdaa18659dbc8b31ba0519d96ba39cb0da ../out/tree)
+          if ! fc-list :lang=zh-tw | grep -q .; then
+            sudo apt-get -qq update
+            sudo apt-get install -y fonts-noto-cjk
+          fi
+          fc-match 'sans-serif:lang=zh-tw'
+          fc-list :lang=zh-tw > out/fonts.txt
+          test -s out/fonts.txt
           export CHROME="$(command -v google-chrome)"
           "$CHROME" --version
           npm install --no-audit --no-fund --ignore-scripts --no-save playwright-core@1.55.0
@@ -53,7 +60,7 @@ jobs:
            await p.click('#start');
            await p.waitForFunction(()=>document.querySelector('#phase').textContent==='戰鬥中');
            if(id!=='win'){
-            if(id==='kills')await p.waitForTimeout(18000);
+            if(id==='kills')await p.waitForTimeout(20500);
             for(const sel of ['#pause','#request-exit','#confirm-exit'])await p.click(sel);
            }
            await p.waitForFunction(()=>document.querySelector('#save-status').textContent.includes('結算已保存'),null,{timeout:90000});
