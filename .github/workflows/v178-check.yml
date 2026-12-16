@@ -101,6 +101,17 @@ jobs:
              await p.getByText((open?'折疊':'展開')+'戰鬥結算詳情',{exact:true}).waitFor({timeout:3000});
              const stage=input+(open?'-open':'-closed');
              if(input==='click')await layout(open,stage);
+          if(open && input==='Enter'){
+              const shot=async label=>{
+               console.log('FOCUS',id,label,await p.evaluate(()=>document.activeElement.tagName));
+               await p.screenshot({path:'out/'+id+'-'+label+'.png',fullPage:true});
+              };
+              await shot('focus');
+              await s.press('Tab');
+              await shot('blur');
+              await p.keyboard.press('Shift+Tab');
+              await shot('refocus');
+             }
              assert.deepEqual(await read(stage),original);
             }
            }
