@@ -2040,169 +2040,19 @@ jobs:
           PY
       - name: Verify and add immutable V0.2.92 runtime
         run: |
-          set -eu
-          python3 - <<'PY'
-          import hashlib, pathlib, stat, zipfile
-          root = pathlib.Path('site')
-          destination = root / 'versions/v0.2.92'
-          archive = pathlib.Path('candidates/v0.2.92/candidate.zip')
-          assert hashlib.sha256(archive.read_bytes()).hexdigest() == 'cdc9118580a233a087079dfdf17bb0e1186b838876909f68d2470f116441185f'
-          expected = {}
-          for line in pathlib.Path('candidates/v0.2.92/sha256.txt').read_text().splitlines():
-              digest, path = line.split('  ', 1)
-              assert path not in expected and len(digest) == 64
-              expected[path] = digest
-          assert len(expected) == 211
-          original = {str(p.relative_to(root)): hashlib.sha256(p.read_bytes()).hexdigest() for p in root.rglob('*') if p.is_file()}
-          assert not destination.exists()
-          with zipfile.ZipFile(archive) as z:
-              assert len(z.infolist()) == 211 and set(z.namelist()) == set(expected)
-              assert z.testzip() is None
-              for entry in z.infolist():
-                  p = pathlib.PurePosixPath(entry.filename)
-                  assert not p.is_absolute() and '..' not in p.parts and '\\' not in entry.filename
-                  assert not entry.is_dir() and not stat.S_ISLNK(entry.external_attr >> 16)
-                  assert hashlib.sha256(z.read(entry)).hexdigest() == expected[entry.filename]
-              z.extractall(destination)
-          actual = {str(p.relative_to(destination)): hashlib.sha256(p.read_bytes()).hexdigest() for p in destination.rglob('*') if p.is_file()}
-          assert actual == expected
-          assert all(hashlib.sha256((root / p).read_bytes()).hexdigest() == h for p, h in original.items())
-          assert 'V0.2.92' in (destination / 'game/index.html').read_text()
-          assert 'V0.2.92' in (destination / 'game/qa/index.html').read_text()
-          print('PASS: fixed ZIP SHA-256; 211/211 whitelist; all prior QA versions unchanged; both V0.2.92 entry versions')
-          PY
+          python3 -c "import base64,hashlib,sys,zlib; p=zlib.decompress(base64.b64decode('eNqdVctu2zAQvOsreKNUOLRlO37lAeRSNGgRuDBQIGkCg5Ioi4AssSTtKC7y793VK0rSJEV9sUHuzs4sZ9dGWHIkdo56sEmejcgROT2ly2vqyK3KtSUJN0kqgx5R3FY/jOW2Rw5SxTIVjs5zS86aW7aEb5caaQX1nEgYKzNuZZ5BSBnZJ3QvtIET098P2JDNh9ThOkzkXryCCXkWyYhb0cb22yMGBKAEN0Y8sWQm4cPjiVsDMi14tA4eAMD1PJaIIpIb4OR65OyM0DAK574/O54N+HA04oPZdDCdR3EU+9MgGAi4mgSz0Ww2ncwH83gyi4bj6SD2/cl4jGkxdUShRGhFBMx/PzpxrkkqM0Fk9rGQiimzhaVexdOKApgxo1JpEQY4LxwCn4p09QJQCe+qKJcSQnvE98qwuhVlVAatBhYtP6hPUpG5FVQpfzIus5qQn5h3B/BVSNNYTGpCyrSh7zu5lht41xRlG6tdBQJSeOa9WNvcxXf2vMXLN1HvvAZ2TiFhzGV6k+aBSz9Rj8iYKCbNGq3meo8NK5TXMRcThTQWUJ17CeJra7IbqT5jXu0GDzpEDotur1DdgckszlOJRBqFZb+MsHCZ8a3oXOJh248u1IGBLgulQY405CrPRHmN0kRm9QPK69aqiOBHdY2/02KZG1mUxikTGYpBGl6b0WlD2R4emDzdWWhRyZwyRhsLKKa4tqY6v71tz59D/w25igD0SOoaGI9x/Nlqfbn6dvW1JgjGFRr8sObWanJ+TvzJK64v3HAo3VDlvx7N1pTPWd6VoAesp3loeZq6HRfAMgjt7i1XdgP/05xdx33s0YbMk5r2Bni/qO/Wy1F57++spGLTgx9AqJlDBut2i+FNBfqjXq0Y1ZWO+3cDnezLLBIFS+w2fb5+/h3hF38bRGmZwXZaXqxWCxLLAjbQzeWSrL5cHIHaExyxPo7ZfQLMcRxOsCkE0kDd9wvS/EWQXRYmPNuI6IQEOYx2zaqeqCYM/geW184fJ144LQ==',validate=True)); assert hashlib.sha256(p).hexdigest()=='ac489e470ecb00179337d7f8b81de2861cc8a9aafbb1f290a0e12119e76f43ea'; sys.stdout.buffer.write(p)" | bash -euo pipefail
       - name: Verify and add immutable V0.2.93 runtime
         run: |
-          set -eu
-          python3 - <<'PY'
-          import hashlib, pathlib, stat, zipfile
-          root = pathlib.Path('site')
-          destination = root / 'versions/v0.2.93'
-          archive = pathlib.Path('candidates/v0.2.93/candidate.zip')
-          assert hashlib.sha256(archive.read_bytes()).hexdigest() == 'aea0056e04007d4346839c872eeb40f9233b34f5e1b245868eb6183881c94ba1'
-          expected = {}
-          for line in pathlib.Path('candidates/v0.2.93/sha256.txt').read_text().splitlines():
-              digest, path = line.split('  ', 1)
-              assert path not in expected and len(digest) == 64
-              expected[path] = digest
-          assert len(expected) == 214
-          original = {str(p.relative_to(root)): hashlib.sha256(p.read_bytes()).hexdigest() for p in root.rglob('*') if p.is_file()}
-          assert not destination.exists()
-          with zipfile.ZipFile(archive) as z:
-              assert len(z.infolist()) == 214 and set(z.namelist()) == set(expected)
-              assert z.testzip() is None
-              for entry in z.infolist():
-                  p = pathlib.PurePosixPath(entry.filename)
-                  assert not p.is_absolute() and '..' not in p.parts and '\\' not in entry.filename
-                  assert not entry.is_dir() and not stat.S_ISLNK(entry.external_attr >> 16)
-                  assert hashlib.sha256(z.read(entry)).hexdigest() == expected[entry.filename]
-              z.extractall(destination)
-          actual = {str(p.relative_to(destination)): hashlib.sha256(p.read_bytes()).hexdigest() for p in destination.rglob('*') if p.is_file()}
-          assert actual == expected
-          assert all(hashlib.sha256((root / p).read_bytes()).hexdigest() == h for p, h in original.items())
-          assert 'V0.2.93' in (destination / 'game/index.html').read_text()
-          assert 'V0.2.93' in (destination / 'game/qa/index.html').read_text()
-          print('PASS: fixed ZIP SHA-256; 214/214 whitelist; all prior QA versions unchanged; both V0.2.93 entry versions')
-          PY
+          python3 -c "import base64,hashlib,sys,zlib; p=zlib.decompress(base64.b64decode('eNqdVctu2zAQvOsreJNUOPRDsmM7DyCXokGLwIWBAkkTGJS0tgjIFEvSjuIi/96lXlGSJinqiw1yd3ZmObvWYMgR7Bz5YNJcBOSInJ66i2vX4VuZK0NSptOMRz0imal+aMNMjxy4XPMMHJXnhpw1t3SB356ruQHXdxLQhgtmeC4wpIzsE3cPSuOJ7u8HdERngeswFad8D69gYiYSnjADbWy/PaJIAEswreGJJdUpG40nXg1IFbBkFT0ggOf7NIUi4Rvk5Pnk7Iy4DNhgMJ7AIBwMjpMwCCfTYBZPj0cAUThYz0ZBEAXhegzDaBSOp5MpRJPhNJhOh/EsjNjQdaCQEBtIkPnvR2edK5JxAYSLj4VUTKkpjOtXPA0UyIxqmXFjYZDz3CH4qUhXL4CV7F0V5bmEuD0y9MuwuhVllMBWI4uWH9YnGQivgirlT8Iyqwn5afPuEL4KaRprk5qQMm00DJ1c8Q2+a2Zla6M8iQIyfOY9rEzu2Xf2/fnLN5HvvIbtnLSEbS5VmyyPPPeT6xO+JpJyvbJW8/zHhpWV1zEXhYJrg6jOPUfxtTXpDZefbV7tBh87RA7zbq+sugPlYp1n3BJpFJb90mDwUrAtdC7tYduPLtSBoi6DpVEO1+QqF1BeW2kgjHqw8rq1KiL2I7vG3ylY5JoXpXHKRGrFWBp+m9FpQ9keFuk82xlsUcncpdRtLCCpZMro6vz2tj1/Dv035CoC0ROuamB7bMefLleXy29XX2uCaFxQ6IcVM0aR83MynLzi+sINh9INVf7r0WxN+ZzlXQl6sPUUiw3LMq/jAlwGsdm95cpu4H+as+u4jz3akHlS094g7xf1vXo5Sv/9nZVWbHr4Awk1c0hx3W5teFPB/VGvVhvVlW737wY72ecigYKmZps9Xz//jvCLvQ0iFRe4nRYXy+WcrHmBG+jmckGWXy6OUO2JHbG+HbP7FJnbcTixTSGYhuq+X5DmL4LsRJwysYHkhEQ5jnbNqp6oJgz/BxbXzh/8RTiM',validate=True)); assert hashlib.sha256(p).hexdigest()=='f451a40c231983ec38d6dce8b62782230a049c403ac40ed9805c608bf0d540d7'; sys.stdout.buffer.write(p)" | bash -euo pipefail
       - name: Verify and add immutable V0.2.94 runtime
         run: |
-          set -eu
-          python3 - <<'PY'
-          import hashlib, pathlib, stat, zipfile
-          root = pathlib.Path('site')
-          destination = root / 'versions/v0.2.94'
-          archive = pathlib.Path('candidates/v0.2.94/candidate.zip')
-          assert hashlib.sha256(archive.read_bytes()).hexdigest() == 'aef48dabd47ea8c0cebbef360a21ffece8831ec0fc02538ce181d67ffa705941'
-          expected = {}
-          for line in pathlib.Path('candidates/v0.2.94/sha256.txt').read_text().splitlines():
-              digest, path = line.split('  ', 1)
-              assert path not in expected and len(digest) == 64
-              expected[path] = digest
-          assert len(expected) == 216
-          original = {str(p.relative_to(root)): hashlib.sha256(p.read_bytes()).hexdigest() for p in root.rglob('*') if p.is_file()}
-          assert not destination.exists()
-          with zipfile.ZipFile(archive) as z:
-              assert len(z.infolist()) == 216 and set(z.namelist()) == set(expected)
-              assert z.testzip() is None
-              for entry in z.infolist():
-                  p = pathlib.PurePosixPath(entry.filename)
-                  assert not p.is_absolute() and '..' not in p.parts and '\\' not in entry.filename
-                  assert not entry.is_dir() and not stat.S_ISLNK(entry.external_attr >> 16)
-                  assert hashlib.sha256(z.read(entry)).hexdigest() == expected[entry.filename]
-              z.extractall(destination)
-          actual = {str(p.relative_to(destination)): hashlib.sha256(p.read_bytes()).hexdigest() for p in destination.rglob('*') if p.is_file()}
-          assert actual == expected
-          assert all(hashlib.sha256((root / p).read_bytes()).hexdigest() == h for p, h in original.items())
-          assert 'V0.2.94' in (destination / 'game/index.html').read_text()
-          assert 'V0.2.94' in (destination / 'game/qa/index.html').read_text()
-          print('PASS: fixed ZIP SHA-256; 216/216 whitelist; all prior QA versions unchanged; both V0.2.94 entry versions')
-          PY
+          python3 -c "import base64,hashlib,sys,zlib; p=zlib.decompress(base64.b64decode('eNqdVV1P2zAUfc+v8JuTqbhNW0opHxIv09Am1KnSJBiocpKbxlLqeLZbSif++67zRYAB0/rSyr733HOuz701YMkBbDz1YLNCjsgBOT2l82vqibUqtCUZN1kuoh5R3FY/jOW2R/ZCpSIHTxeFJWfNLZvjt0+NsEADLwFjheRWFBJDysg+oVvQBk9MfztgQ3Y8ph7XcSa28Aom5jIRCbfQxvbbI4YEsAQ3Bp5YMpPx4eHErwGZBp4sowcE8IOAZbBLxAo5+QE5OyOUQzqeJjxKxkfAp/EghiiCdDQZ8GGYphDDdDoKIR6k8WB4OJrGEE7DZHKUpvxocHg8DqkHOwWxhQSZ/3700kKTXEggQn4spGLK7M7SoOJpYYfMmFG5sA4GOc88gp+KdPUCWMndVVE+JYT2SBiUYXUryiiJrUYWLT+sT3KQfgVVyp+My6wm5KfLu0P4KqRprEtqQsq0YTjxCi1W+K65k22s9hUKyPGZt7C0he/eOQhmL99EvfMarnPKEXa5TK/yIvLpJxoQkRLFhFk6q/nBY8PKyeuYi8FOGIuo3r1A8bU12Y1Qn11e7YYAO0T2s26vnLo9EzItcuGINArLfhmweCn5GjqX7rDtRxdqz1CXxdIoRxhyVUgor500kFY/OHndWhUR91Fd4280zAsjdqVxykTmxDgaQZvRaUPZHh6ZIt9YbFHJnDJGGwsopri2pjq/vW3Pn0P/DbmKQPRE6BrYHbvxZ4vl5eLb1deaIBoXNPphya3V5PychJNXXF+4YV+6ocp/PZqtKZ+zvCtB966e5rHlee53XIDLILabt1zZDfxPc3Yd97FHGzJPatob5P2ivl8vRxW8v7Oyik0PfyChZg4Zrtu1C28q0B/1anVRXelu/66wk30hE9ixzK7z5+vn3xF+8bdBlBYSt9P8YrGYkVTscAPdXM7J4svFAao9cSPWd2N2nyFzNw4nrikE01Dd9wvS/EWQjYwzLleQnJCowNGuWdUT1YTh/8D82vsDCP07Bg==',validate=True)); assert hashlib.sha256(p).hexdigest()=='f29383674be020c4a05742ab4edfebd0c272b366ae20dfc307871577cf37065a'; sys.stdout.buffer.write(p)" | bash -euo pipefail
       - name: Verify and add immutable V0.2.95 runtime
         run: |
-          set -eu
-          python3 - <<'PY'
-          import hashlib, pathlib, stat, zipfile
-          root = pathlib.Path('site')
-          destination = root / 'versions/v0.2.95'
-          archive = pathlib.Path('candidates/v0.2.95/candidate.zip')
-          assert hashlib.sha256(archive.read_bytes()).hexdigest() == '14a6ac4b4efc1a600f37c2c89103c2cf0e232f1f709d5f38e33b80f31bca310b'
-          expected = {}
-          for line in pathlib.Path('candidates/v0.2.95/sha256.txt').read_text().splitlines():
-              digest, path = line.split('  ', 1)
-              assert path not in expected and len(digest) == 64
-              expected[path] = digest
-          assert len(expected) == 220
-          original = {str(p.relative_to(root)): hashlib.sha256(p.read_bytes()).hexdigest() for p in root.rglob('*') if p.is_file()}
-          assert not destination.exists()
-          with zipfile.ZipFile(archive) as z:
-              assert len(z.infolist()) == 220 and set(z.namelist()) == set(expected)
-              assert z.testzip() is None
-              for entry in z.infolist():
-                  p = pathlib.PurePosixPath(entry.filename)
-                  assert not p.is_absolute() and '..' not in p.parts and '\\' not in entry.filename
-                  assert not entry.is_dir() and not stat.S_ISLNK(entry.external_attr >> 16)
-                  assert hashlib.sha256(z.read(entry)).hexdigest() == expected[entry.filename]
-              z.extractall(destination)
-          actual = {str(p.relative_to(destination)): hashlib.sha256(p.read_bytes()).hexdigest() for p in destination.rglob('*') if p.is_file()}
-          assert actual == expected
-          assert all(hashlib.sha256((root / p).read_bytes()).hexdigest() == h for p, h in original.items())
-          assert 'V0.2.95' in (destination / 'game/index.html').read_text()
-          assert 'V0.2.95' in (destination / 'game/qa/index.html').read_text()
-          print('PASS: fixed ZIP SHA-256; 220/220 whitelist; all prior QA versions unchanged; both V0.2.95 entry versions')
-          PY
+          python3 -c "import base64,hashlib,sys,zlib; p=zlib.decompress(base64.b64decode('eNqdVV1P2zAUfc+v8JuTqbj5KAXKh8TLNLQJdao0CQaqnMRpLKWOZ7sl7cR/33W+CDBgWl4S2feee8718Y1mBh2wjSN3Ji9FhA7Q2Rme32CHr2WpDMqpzgsej5CkpvnQhpoR2nOZ8YI5qiwNOu92yRzeLtbcMOw5KdOGC2p4KSCkjhwjvGVKw4oeb30SkpND7FCV5HzLXsEkVKQ8pYb1seN+iQABKEG1Zk8sic5peDh1W0CiGE2X8Q4AXM8jOatSvgJOrofOzxEOJnRKk0k8YVkS0KnvZ9FREibHJ4EfwTvzWRiFWZAd+SfpYRYdsyiKjyEoiBMaBX6MHVZJlhiWAvPfj05WKlRwwRAXHwtpmBJTGew1PA2rgBnRsuDGwgDnmYPgaUg3JwCV7F4T5WKE8AgFXh3WtqKOEtBqYNHzg/qoYMJtoGr500md1YX8tHn3AN+EdI21SV1InRaGvlMqvoJzLaxsbZQrQUABx7xlS1O69pw9b/byTOQ7p2E7Jy1hm0vUqihjF3/CHuIZkoTrpbWa6z12rKy8gbkIq7g2gOo8cBDfWpPccvnZ5rVu8KBDaD8b9sqq2xMusrLglkinsO6XZgY2BV2zwaZd7PsxhNoT0GWgNMjhGl2XgtXbVhoTRu2svGGthoh95ND4G8XmpeZVbZw6kVgxlobXZwzaULeHxrosNgZaVDPHhODOApJIqoxu1u/u+vXn0H9DbiIAPeWqBbbL9vqTxfJq8e36a0sQjMsU+GFJjVHo4gIF01dcX7hhX7uhyX99NXtTPmd5X4PubT1FE0OLwh24AIZBYjZvuXIY+J/mHDruY492ZJ7U9DvA+0V9tx2O0nt/ZuUNmxF8AKHuHhIYt2sb3lXAP9rRaqOG0u38XUEnx1ykrCK5WRfPx8+/I/yib4NIxQVMp/nlYjFDGa9gAt1ezdHiy+UBqD21V2xsr9lDDsztdTi1TUGQBuq+X6LuF4E2IsmpWLH0FMUlXO2WVXujujD4D8xvnD+frjm0',validate=True)); assert hashlib.sha256(p).hexdigest()=='9ed82be1aff87b14d818d03a0f0f7ffff1521300448d3d7d77f1c4136893f912'; sys.stdout.buffer.write(p)" | bash -euo pipefail
       - name: Verify and add immutable V0.2.96 runtime
         run: |
-          set -eu
-          python3 - <<'PY'
-          import hashlib, pathlib, stat, zipfile
-          root = pathlib.Path('site')
-          destination = root / 'versions/v0.2.96'
-          archive = pathlib.Path('candidates/v0.2.96/candidate.zip')
-          assert hashlib.sha256(archive.read_bytes()).hexdigest() == 'f13eca6ebe08c5ed1037a45c4a4f81a659f0e94b76d96f026901459e6fdf0395'
-          expected = {}
-          for line in pathlib.Path('candidates/v0.2.96/sha256.txt').read_text().splitlines():
-              digest, path = line.split('  ', 1)
-              assert path not in expected and len(digest) == 64
-              expected[path] = digest
-          assert len(expected) == 224
-          original = {str(p.relative_to(root)): hashlib.sha256(p.read_bytes()).hexdigest() for p in root.rglob('*') if p.is_file()}
-          assert not destination.exists()
-          with zipfile.ZipFile(archive) as z:
-              assert len(z.infolist()) == 224 and set(z.namelist()) == set(expected)
-              assert z.testzip() is None
-              for entry in z.infolist():
-                  p = pathlib.PurePosixPath(entry.filename)
-                  assert not p.is_absolute() and '..' not in p.parts and '\\' not in entry.filename
-                  assert not entry.is_dir() and not stat.S_ISLNK(entry.external_attr >> 16)
-                  assert hashlib.sha256(z.read(entry)).hexdigest() == expected[entry.filename]
-              z.extractall(destination)
-          actual = {str(p.relative_to(destination)): hashlib.sha256(p.read_bytes()).hexdigest() for p in destination.rglob('*') if p.is_file()}
-          assert actual == expected
-          assert all(hashlib.sha256((root / p).read_bytes()).hexdigest() == h for p, h in original.items())
-          assert 'V0.2.96' in (destination / 'game/index.html').read_text()
-          assert 'V0.2.96' in (destination / 'game/qa/index.html').read_text()
-          print('PASS: fixed ZIP SHA-256; 224/224 whitelist; all prior QA versions unchanged; both V0.2.96 entry versions')
-          PY
+          python3 -c "import base64,hashlib,sys,zlib; p=zlib.decompress(base64.b64decode('eNqdVdtOGzEQfd+v8Jt3q+DcFxIuEi9VUSuUKlIlKChydmezljZe13ZgScW/d7w3FihQNS+J7Jkz54zPTAxYcgA7Tz3YNJdjckBOTujiinpiq3JtScpNmol1jyhuqx/Gctsje6ESkYGn89yS0+aWLfDbp0ZYoIEXg7FCcityiSFlZJ/QO9AGT0z/bsBGbBZSj+soFXfwCibiMhYxt9DG9tsjhgSwBDcGnlgyk/LRNPRrQKaBx6v1AwL4QcBSKGKxQU5+QE5PCU2GY4h4CGsYHEVTiIeD8SGfTKMJnyRHQx5OZ8kAZpP1YRjPwmQwCmeD4WQ6gzCJk8F4NqUeFAoiCzEy//3oJbkmmZBAhPxYSMWU2cLSoOJpoUBmzKhMWAeDnOcewU9FunoBrOTuqiifEkJ7ZBiUYXUryiiJrUYWLT+sTzKQfgVVyg8nZVYT8tPl3SJ8FdI01iU1IWXaaDTxci02+K6Zk22s9hUKyPCZ72Blc9+9cxDMX76Jeuc1XOeUI+xymd5k+dqnn2hAREIUE2blrOYHjw0rJ69jLgaFMBZRvXuB4mtrsmuhPru82g0Bdojs591eOXV7JmSSZ8IRaRSW/TJg8VLyLXQu3WHbjy7UnqEui6VRjjDkMpdQXjtpIK1+cPK6tSoi7qO6xt9pWORGFKVxykTmxDgaQZvRaUPZHr42ebaz2KKSOWWMNhZQTHFtTXV+c9OeP4f+G3IVgeix0DWwO3bjz5ari+W3y681QTQuaPTDilurydkZGYavuL5ww750Q5X/ejRbUz5neVuC7l09zSPLs8zvuACXQWR3b7myG/if5uw67mOPNmSe1LQ3yPtFfb9ejip4f2elFZse/kBCzRwyXLdbF95UoD/q1eqiutLd/t1gJ/tCxlCw1G6z5+vn3xF+8bdBlBYSt9PifLmck0QUuIGuLxZk+eX8ANUeuxHruzG7T5G5G4dj1xSCaaju+zlp/iLITkYplxuIj8k6x9GuWdUT1YTh/8DiyvsDEBg5pA==',validate=True)); assert hashlib.sha256(p).hexdigest()=='40bc0b579e88ccdb8aa544ee787b716d12bbff2fa8b907cfb2bbc8e233e84959'; sys.stdout.buffer.write(p)" | bash -euo pipefail
       - name: Verify and add immutable V0.2.96-r1 runtime
         run: |
           set -eu
@@ -2850,6 +2700,12 @@ jobs:
       - name: Publish separate V0.2.168 native observers
         run: |
           python3 -c "import base64,hashlib,sys,zlib; p=zlib.decompress(base64.b64decode('eNqlVU1vGzkMvftXDHrxGHAcUd8Kmv+QQy89FZRE1tPaHmNmkrRY9L8vZ2LvpigQ7CI6zUiP5OMTSY00NTf0uDr/nPb9yTQ3zceP64fP6xUP/bE547Q/dLnpjud+mJoH+V1dvvc4zker/lCb++WkXY/dRLdPNIxdfxpvn9RO78CH9WZ1oue3QVFA4x4FdMBjrtjku2uEnexr59u82e3pR+2+0ji1m1VX6TR1U0ejGP21amTlNbIxxFHnmNmBQV91BuOzNypAKEFBIUwqK1OrJktUVETGWjKqqLxf34kTLjr7GjllxY41QCJHqJlKMh6jM56QLGtktlqFGJSY6+SZY/ZKw3p7ZSMsskvWFWsDO29RGcXEqlggMMnlbD2pskRNRGxq9LnMsKgCQ9CFcqnEJUWfXJHQ1Yr3XytJfXid+foJwN30eaRBlL29fuz20/Eg3tu1QQUWgjcxRo212kDiy2LNkC36HCg5mxyZnDUW0Bh0EiK6VGtysGG9bd7vY7N9k+y3caEanYWMIaCE8kQ1zhJS0KZ40SKIaNFXp+RG0AcHNQdMKLdrdQ5sdJ2pciiGrKvR2hiBs1VWRNRJblqDAuWz1Z6KkWQYSMcYUCpAGbQ8X5p/TTXdZJymA70lb5JEK1TvlU0WTDBRR++jstXGEmsW/sDJ1yTFkoALYorssXpH1qNb5H23j//G+aKy4ay95oA+uhwdJA5sAU1OLmpXqJCnoLRXoRQBQhKYiBfAWynqsKgsBUpesWXwBAjGFi0XLw4hFgNS8cayUVIpnGjuNhdZO+mGKj5FdvOKsTZXxgMdCMc31Y6qJFuKt9JykLIhUCkWEcQBMtikojQPB12rC0q6jjJF4R1cyTIHLM3c3+3j/3G/qC61F4B8ZBMlSKbChY1NoB26pOYRU7RVVYgAxqqLdblIcYKyyE45nJlTVgQOdAzeQpIelA5LMu2ijBZK1junUtZRnFLxUIy2STL1WXMlxbXMzH+tuB8aobtt2vPQ9cO2mXD4StOm6U7NZbrsZFAfx3ZztyQ69o9DIZk47Tzxb2fjzW4grF/yz4kEtqBwlISnRkZ2+2Kwae7vmyVEg6fanPqpaefX4OKAfnTjdDWuOM0vwIvhstPxDNvRqY7PnTweH0TIDxdC85qzwG2TZ9b/Pgi/E7+uC7U5yK70j6epxYUc/Ia6cFhQA50PWKidI/yR3oxY7F+EW45ZLP9J7mVnd8ZBeO2O32s3tC8/4/2n4ZG2zZL8l/778ru54J8HYX/RdImxevi8+hvD6DMJ',validate=True)); assert hashlib.sha256(p).hexdigest()=='2215d629f9f47132b95254263b9d8344c7a357d551b31ae8e475752e59d30dbc'; sys.stdout.buffer.write(p)" | bash -euo pipefail
+      - name: Verify and add immutable V0.2.169 runtime
+        run: |
+          python3 -c "import base64,hashlib,sys,zlib; p=zlib.decompress(base64.b64decode('eNqtWNtu2zgQffdX8E3SIlJiW74lTYG+LLbYRZFFgALttghoaSQT1YUlKcdJ0X/fISU5ctK648XqJQZneHhmODwcRoNhITQj+WA2dTVlIXv1yrv54I1EKWtl2IbrTSHWZ0xy0/7Qhpsz9ihkJgoYqbo27Lq3Rjf41/e0MOAFoxS0ERU3oq7QxXmeM28LSuOIPt9eRJNoPF95I66SjdjCC5yEV6lIuYEn5/P9WIQUcBGuNTzxjPSGT2Zzv0OMFPD0bv2ACH4QRBvYpSJHVn7Arq+Zt5ot59PVdAXJMllfLJb4ZcvJagLT1Xo5XSxX2WS8XEyAZ3G8Xl5wnq0WyWyZ8fEqWSwAmcNOQmIgRerfvo+yWrFCVMBERYikpRqZnfGClqiBHVKLtCyEsThI+nLE8GtZt5uAS1lb6+V7jHlnbBw4ty4XzqvCbCONPUEkwAqo/BbKxT+P3aze5R877zPCty59Zu2k3sVNi+PJqFYix60tbNzaKF9iAAXu9BbuTO3brQ6Cy+ebIo9sh02dtITt3EjlRb32vd+8gImMyUjoO1ttfvC9Z2XDG9RXBDuhDaKO7gUG31Vn9FHI3+28rhwCzBB7vBzmykb3GIkqqwthifQRunxpMGiseAkDox3c52MI9RhhXAaXxnCEZu/qCpzZhgaVUQ82vOFaLRH7yWHpNwpuai12rnLcxMgGY2kE+xmDNLj08LWui8ZgihxzL4q8vgRkJLkyuh3/9Gk/fgj9I+TWA9FToTpgO2wVILq9e3v717s/O4JYuKCwHu64MYq9fs3G8xdcn1XDo6uGdv7Ls7kvykOWnx3oo11P8cTwovAHVYBqkJjmZ1U5dPyPxTmsuF/XaE/mKZq9BXk/W9/v9FEGx0Vr07I5wx9IqD+HESpuad37Fbz3TmYmE8+6DWO3GpxjKs9FlcIu2piyONSf5xDTn0N85f8TCnxthCxxrwlI8VEkW4BijSchzFV9bzZhwpMNEGBnR2ENVzmYUIOVEgLa/ChaCusmD5WocgLUggAleQUFAWt5fBeyDMs0/IpVK8wDAW51nBoveQ5h1ZRrUOFWaLEWNODpxfE9blJR414YNOaaADc+CtcDUbM4nRyHQ3lsdKibsuSKEuzxo7HGii4glKrOFWhKtDEFL6+LlIA1o2Ahr6YwJ0T8q9Mhi/rBqkGoi9pQQl5QAaVIvoAiIC6piFlR3xPwVlS8pK4yocpfQ8YXVMhU8YygrPH4JEBi5PGEHnlZCoPXJGoFUJCnZOQCdZsAGJ8ESE3A7JRqx8NU1lvChRWTD1GdJI0UmNYUDBcEgZuRE4vnnydfQo1PRQIsOb2qRlUhy8mMnOBSnoBKF6kvoihOwybrVQG5u4yJR2JGli3YJRte5YRCm5Gli1a4c7JuKfzJEwokWbkynrge5ARssn4pm0+8qIG2V/PjecV7YAuVgCrBoyABj69ssPfk+oecJTaTxvdu3tzeXrJM7PDF//HtDbv9402Ir4sr+6Q9t8/a+w2+FOzz88o+QhhOw9fE329Y/18Z1lRtXaRXDBP0AIq9x1eEe/u5NzY2StYfB6dD333bzVy/3bnEQ5e2hWZtC905zIYOrpVl6mmF+Uura9E682JobntX1vWuncfyAMC1oywV2gbWeawOgrB9ZWuYXgwNfYc4XH46PvBwTR/rFKDzmAw92l6J9X1c53KQRHertIb4BwZ73XTWg8Taa4O110ZnPkhrL/+slf/OZe4Fo5sPo38BYO6g9Q==',validate=True)); assert hashlib.sha256(p).hexdigest()=='053c17c3cdc4ce86c8592c4b08c803cf26893896b1d2ed471060549c3e4a8941'; sys.stdout.buffer.write(p)" | bash -euo pipefail
+      - name: Publish separate V0.2.169 native observers
+        run: |
+          python3 -c "import base64,hashlib,sys,zlib; p=zlib.decompress(base64.b64decode('eNqllclu20gQhu96CiIXUYBM91K9GfE7+DCXnILq7qqIE0kUSNpOMMi7T5GWZxIEMGbgPnGp5au/q6snmpsbetxcvs+H4Wybm+bjx+3Dp+2Gx+HUXHA+HPvc9KfLMM7Ng7xurs8HnJZfm+FYm/v1T7ud+plun2ic+uE83T6pznTax+1uc6bnt42SGE0HFKMjnnLFJt+9Zujku3G+zbvuQN9q/4Wmud1t+krnuZ97msTpr00jK2+5mOxr5JQVOzZaJ3KEhqkk6zE66wkJ2CAzGBViUCWjSZ45Zq+M3t5JkOSit8kmKrFkMZLF0SRDNuVoQ0wSOAZDyAA5KkROobjIqFMJgdJ2f6VJRGxr9LkAKhtVYB1MoVwqcUnRJ1cEqcKa1WtKGgQ4JAUOrGarogXxJkTL1osnRIwS/cdGSh9/rnz7pLW7GfJEoyh7+/rQHebTUaK3W4tKggdvpRiDtUIgSQxYs86APgu2g+TI5mywaIPBJKE2pYLNAcJ237w/xm7/Juyf04rKoVgCVyNAjJozKBC1TMJajFZa+QzGU7ECwppMjAEzKmURGGNmv6AKkCadg8LgDVsRD62vmpQtIrlTRrZOIoiyaEC8k+EqekMuSQoh/TNqusk4z0d6S94khVZdvVeQQNtgo4neRwUVYok1AwXNydckHZc0F8QU2WP1jsCjW+V9d4z/xnxVWTqRvGJg7UmjtlCMbJqPTsdidWBnQQSRXeZEhoCkv40DV2ooRWS3KzFqINkPL2SGMjlBFj1dRazBumRBDkei7NgrkbgaU4oOKliOgTzUn4iNfSUe6Ug4val2VCVBKR7k3OqULWmVYhFBnEbWkFSUk8bB1OqC8oCCFrWH4Eq2KgAt7O+O8f/Yr6pTVqSdNjF4OepyfuR0JBbNFRMl8NKaKZuYRM7idbEGklD6LO1JimtZyAGqDAmDCKYqa7xoasISx5PMNBkcSrEyEoY9UXQqFumWGMkzednRtbd/bHgYG8HdN+1l7Idx38w4fqF51/Tn5jpdOhnUp6nd3a2FTsPjWEgmTrtM/NvFedeNhPVz/j6TmK1WOEnBcyMju31x2DX3982aosFzbc7D3LTLbXANQN/6aX51rjgvN8CL4/ql58Wso3Odnnu5PD6IkB+uQMtaqsB9kxfqfy+EX8Ff1xVtSdKV4fE8t7jC6V+srgyr1UiXIxZqlwy/lbdYrP4vwq2/WTz/Ke7lS3fBUbi609faj+3Ly3T/x/hI+2Yt/vPwdX3dXe2fR6G/arrm2Dx82vwNeMowCw==',validate=True)); assert hashlib.sha256(p).hexdigest()=='f6a002e53e23e9fc4c28fffe25e4056d417fabb7e7e015d92cc53e7cc1fdedd7'; sys.stdout.buffer.write(p)" | bash -euo pipefail
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
