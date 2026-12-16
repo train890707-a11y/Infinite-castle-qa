@@ -225,37 +225,7 @@ jobs:
           PY
       - name: Verify and add immutable V0.2.38 runtime
         run: |
-          set -eu
-          python3 - <<'PY'
-          import hashlib, pathlib, stat, zipfile
-          root = pathlib.Path('site')
-          destination = root / 'versions/v0.2.38'
-          archive = pathlib.Path('candidates/v0.2.38/candidate.zip')
-          assert hashlib.sha256(archive.read_bytes()).hexdigest() == '2fa6a2a597d7561b4ebf7838f225ab97ac26496d338ce7f020593b67edb1a234'
-          expected = {}
-          for line in pathlib.Path('candidates/v0.2.38/sha256.txt').read_text().splitlines():
-              digest, path = line.split('  ', 1)
-              assert path not in expected and len(digest) == 64
-              expected[path] = digest
-          assert len(expected) == 73
-          original = {str(p.relative_to(root)): hashlib.sha256(p.read_bytes()).hexdigest() for p in root.rglob('*') if p.is_file()}
-          assert not destination.exists()
-          with zipfile.ZipFile(archive) as z:
-              assert len(z.infolist()) == 73 and set(z.namelist()) == set(expected)
-              assert z.testzip() is None
-              for entry in z.infolist():
-                  p = pathlib.PurePosixPath(entry.filename)
-                  assert not p.is_absolute() and '..' not in p.parts and '\\' not in entry.filename
-                  assert not entry.is_dir() and not stat.S_ISLNK(entry.external_attr >> 16)
-                  assert hashlib.sha256(z.read(entry)).hexdigest() == expected[entry.filename]
-              z.extractall(destination)
-          actual = {str(p.relative_to(destination)): hashlib.sha256(p.read_bytes()).hexdigest() for p in destination.rglob('*') if p.is_file()}
-          assert actual == expected
-          assert all(hashlib.sha256((root / p).read_bytes()).hexdigest() == h for p, h in original.items())
-          assert 'V0.2.38' in (destination / 'game/index.html').read_text()
-          assert 'V0.2.38' in (destination / 'game/qa/index.html').read_text()
-          print('PASS: fixed ZIP SHA-256; 73/73 whitelist; all prior QA versions unchanged; both V0.2.38 entry versions')
-          PY
+          python3 -c "import base64,hashlib,sys,zlib; p=zlib.decompress(base64.b64decode('eNqdVctu2zAQvOsreKNUOHQs2fIjDyCXokGLwIWBAkkTGJREWQRkiiVpR3GRf+9SryhJkxT1xQa5OzuznF1rZtAR2znywWSFCNAROj3Fy2vs8K0slEEZ1VnOowGS1NQ/tKFmgA5cpjxnjioKg87aW7KEbxdrbhj2nIRpwwU1vBAQUkUOEd4zpeFED/fHxCfBDDtUxRnfs1cwMRUJT6hhXeywOyJAAEpQrdkTS6Iz6k9CtwEkitFkHT0AgOt5JGNlwjfAyfXQ2RnCfkpD6tPJfJpMJ+EoGrMonc6CWer7ExrNpzT2w/E8TIJgFrNpeuwfT+ZBFE5ZEo2oH4yxw0rJYsMSYP770UkLhXIuGOLiYyE1U2JKg72ap2ElMCNa5txYGOC8cBB8atL1C0Ale1dHuRghPEAjrwprWlFFCWg1sOj4QX2UM+HWUJX8cFxltSE/bd4dwNchbWNtUhtSpU0Dp1B8A8+aW9XaKFcC/xxeec/WpnDtM3ve4uWTyHcewzZOWr42l6hNXkQu/oQ9xFMkCddr6zTXe2xJWXU9bxFWcm0A1bnnoL1xJrnh8rPNa8zgQYPQYdFvlRV3IFykRc4tkUZg1S3NDNwJumW9O3vYdaOPdCAgy0BlUMM1uioEq66tMiaMerDq+qVqHvYj+7bfKbYsNC8r21SJxGqxNLwuo9eFqjs00kW+M9ChijkmBLcGkERSZXR9fnvbnT+H/htyHQHoCVcNsD22w09W68vVt6uvDUGwLVNghzU1RqHzczQKX3F9YYZDZYY6//VgdpZ8zvKuAj3YeorGhua52zMBrILY7N4yZT/wP73ZN9zHFm3JPKnpboD3i/pusxql9/7Gymo2A/gBhNoxJLBstza8rYB/NIvVRvWl2+27gU4OuUhYSTKzzZ8vn39H+EXfBpGKC9hNy4vVaoFSXsL+ublcotWXiyNQewITNoQhu8+Atx2GE9sSBEmg7fsFav8e0E7EGRUblpygqIC5bjg189SGwX/A8tr5A+4mOJ0=',validate=True)); assert hashlib.sha256(p).hexdigest()=='c8756c25e7d4ddc9ae408a934b708a2042ede6ac391ccc4fde3e8707e59be1b2'; sys.stdout.buffer.write(p)" | bash -euo pipefail
       - name: Verify and add immutable V0.2.39 runtime
         run: |
           python3 -c "import base64,hashlib,sys,zlib; p=zlib.decompress(base64.b64decode('eNqdVdtOGzEQfd+v8Jt3q+CQC5sLF4mXqqgVShWpEhQUeXdns5Y2Xtd2IKTi3zveGwsUqJqXRPbMmXPGZyYGLDmAracebFbIETkgJyd0cUU9sVGFtiTjJstF1COK2+qHsdz2yF6oVOTg6aKw5LS5ZQv89qkRFmjgJWCskNyKQmJIGdkn9A60wRPTvztkQzaaUY/rOBN38Aom5jIRCbfQxvbbI4YEsAQ3Bp5YMpPx4VHo14BMA09W0QMC+EHAMtglYo2c/ICcnhIaTo4SGKSH8Ww0mqZxPJ4mo0kE0WAwmISzYRgPB0fTZHrIo9FkHM6idJzANBzHk+kEM2OgHuwUxBYSZP770UsLTXIhgQj5sZCKKbM7S4OKp4UdMmNG5cI6GOQ89wh+KtLVC2Ald1dF+ZQQ2iODoAyrW1FGSWw1smj5YX2Sg/QrqFJ+OC6zmpCfLu8W4auQprEuqQkp0yZjr9Bijc+aO9XGal8h/xxf+Q5WtvDdMwfB/OWTqHcewzVOOb4ul+l1XkQ+/UQDIlKimDAr5zQ/eGxIOXUdbzHYCWMR1bsXqL12JrsW6rPLq80QYIPIft5tlRO3Z0KmRS4ckVpg2S0DFu8k30Dnzh223egi7RnKslgZ1QhDLgsJ5bVTBtLqB6euW6ri4T6qa/uthkVhxK60TZnInBZHI2gzOl0ou8MjU+Rbix0qmVPGaGMAxRTX1lTnNzft+XPovyFXEYieCF0Du2M3/Gy5ulh+u/xaE0TbgkY7rLi1mpydkUH4iusLM+xLM1T5rwezteRzlrcl6N7V0zy2PM/9jglwFcR2+5Ypu4H/6c2u4T62aEPmSU17g7xf1Pfr1aiC9zdWVrHp4Q8k1Iwhw2W7ceFNBfqjXqwuqivdbd81drIvZAI7ltlN/nz5/DvCL/42iNJC4m5anC+Xc5KKHe6f64sFWX45P0C1xzhhfRyy+wx5u2E4di0hmITavp+T5u+BbGWccbmG5JhEBc51zamepyYM/wMWV94fgxc4vg==',validate=True)); assert hashlib.sha256(p).hexdigest()=='728dd03bac5317ab43a5e02c1b6039670fc24ec38a2c28600992c23a12245f96'; sys.stdout.buffer.write(p)" | bash -euo pipefail
@@ -1443,6 +1413,9 @@ jobs:
       - name: Publish exact isolated B10 collision harness
         run: |
           python3 -c "import base64,hashlib,sys,zlib; p=zlib.decompress(base64.b64decode('eNqNj8FuhCAQhu8+BTWb7AlBFJDDXvZNAIdigqt10HSTPnypTXpoeuhtZvLln+9HyITCXh03nDKwAzaclgeygzeiabWmruXs1c7A3mwVbveWU7+sT4qAX2BZUprOKdrtUY5NzHOqMmDJDaS+HMzZnBPQ1e4IFCOkdDL1N/RS3p/YJdQV+LiQqx953xnTt8oAhF6OAygwksteDCpoP4BWko/OmU565UXoOtNpOXLZOinMQEiY3vO+wa8a/5S/kg+C0QqpcJ8J9YRWfiX135nF+sf+E6j2ZjQ=',validate=True)); assert hashlib.sha256(p).hexdigest()=='3de6e5f4be37822991a56a35ba420f19d42aad05f4cac2463ad3f6afff1cb437'; sys.stdout.buffer.write(p)" | bash -euo pipefail
+      - name: Publish exact isolated B10 two-click collision harness
+        run: |
+          python3 -c "import base64,hashlib,sys,zlib; p=zlib.decompress(base64.b64decode('eNqVj8FOhTAQRfd8RSUveatCW6CFxdv4J0M7tY3lgUxBTfx4ERMXxo27mcnJ3HsIM+O4FfuNYsZ6x5XifKd6F5WqpDF8lKJ+ggnrFyj87VEKbuflnRPSF3gsKcVzCrDejyPPrzO3KdpnqkKeUpGRjgjPystej5BzQr7ARsgpYEonU35DD0eTE7v4skAbZnZ1srdGOacGrfsRG+26xoEW0EjlunaQrfBSeTV46LxxGnrrpGhg8K1prLKM+fiWtxV/Gf3f48o+GAVQnaZtYtwyXtiFlX+/PwR+RD4BajNvUA==',validate=True)); assert hashlib.sha256(p).hexdigest()=='79f75a175ee5dadee0c113202e16ae020455f3cc64d7aa1dd0e7d5f0a9ce5927'; sys.stdout.buffer.write(p)" | bash -euo pipefail
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site

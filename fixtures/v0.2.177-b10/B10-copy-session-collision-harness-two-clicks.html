@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>V177 B10｜兩次點擊複製 sessionStorage 碰撞測具</title>
+<style>
+:root{color-scheme:dark;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:#0b1220;color:#e5e7eb}*{box-sizing:border-box}body{margin:0;padding:16px}main{max-width:980px;margin:auto}h1{font-size:1.4rem;margin:0 0 8px}.note{color:#cbd5e1;line-height:1.55}.card{background:#172337;border:1px solid #475569;border-radius:12px;padding:14px;margin:12px 0}.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}label{display:block;font-weight:650;margin:8px 0 5px}input{width:100%;min-height:42px;padding:8px 10px;border:1px solid #64748b;border-radius:8px;background:#0f172a;color:#f8fafc;font:inherit}button{min-height:44px;padding:9px 14px;border:1px solid #64748b;border-radius:8px;background:#29415f;color:#fff;font:inherit;font-weight:650;cursor:pointer}button:disabled{opacity:.4;cursor:not-allowed}button.primary{background:#145b86;border-color:#4b9ccc}button.danger{background:#7f2933;border-color:#c76b75}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.metric{padding:10px;background:#0f172a;border-radius:8px;min-width:0}.k{color:#94a3b8;font-size:.8rem}.v{font:.88rem ui-monospace,monospace;overflow-wrap:anywhere;margin-top:5px}.ok{color:#86efac}.bad{color:#fca5a5}.warn{color:#fcd34d}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#0f172a;border:1px solid #334155;border-radius:8px;padding:10px;max-height:340px;overflow:auto;font-size:.8rem}.small{font-size:.82rem;color:#94a3b8}.steps li{margin:7px 0;line-height:1.45}.state{font-weight:750}@media(max-width:640px){.grid{grid-template-columns:1fr}body{padding:10px}}
+</style>
+</head>
+<body>
+<div id="child" hidden><h1>正在建立 B10 測試分頁…</h1><p id="child-status">回報預置識別碼後轉入未修改的 B10 頁面。</p></div>
+<main id="controller" hidden>
+<h1>V177 B10｜兩次點擊複製 sessionStorage 碰撞測具</h1>
+<p class="note"><strong>範圍：</strong>這是同源 opener 複製 sessionStorage 的應用層碰撞測試，不等同 Chrome 原生「複製分頁」選單。測具獨立於 B10 固定 ZIP，不會修改候選檔案。每次只在一次使用者點擊中開一個視窗，以避免瀏覽器封鎖第二個 popup。</p>
+<section class="card">
+<label for="target">B10 固定候選頁面 URL（同源）</label><input id="target" spellcheck="false">
+<p class="small">請將此 HTML 單獨放在隔離 Pages 的 /game/qa/，與未修改 battle-pause-shell.html 同資料夾。預設版本 v=021771。</p>
+<div class="row"><button id="create-a" class="primary">第 1 次點擊：建立 A</button><button id="create-b" class="primary" disabled>第 2 次點擊：建立 B（沿用同一 seed）</button><button id="read-data" disabled>唯讀讀取 A／B QA 資料</button><button id="close-pair">關閉 A／B</button></div>
+<p id="status" role="status" aria-live="polite" class="note">先建立 A。A 的 B10 頁面初始化完成並確認仍持有 seed 後，才會啟用建立 B。</p>
+</section>
+<section class="card"><h2>識別碼與初始化狀態</h2><div class="grid">
+<div class="metric"><div class="k">opener seed</div><div class="v" id="seed">—</div></div>
+<div class="metric"><div class="k">A helper 複製前 ID</div><div class="v" id="pre-a">等待 A</div></div>
+<div class="metric"><div class="k">B helper 複製前 ID</div><div class="v" id="pre-b">尚未建立 B</div></div>
+<div class="metric"><div class="k">A 真 B10 初始化後 ID</div><div class="v" id="post-a">等待 A</div></div>
+<div class="metric"><div class="k">B 真 B10 初始化後 ID</div><div class="v" id="post-b">尚未建立 B</div></div>
+<div class="metric"><div class="k">碰撞判定</div><div class="v" id="collision">尚未驗證</div></div>
+<div class="metric"><div class="k">A B10 ready</div><div class="v" id="ready-a">否</div></div>
+<div class="metric"><div class="k">B B10 ready</div><div class="v" id="ready-b">否</div></div>
+</div><p class="small">B10 ready 的判準不是 helper 回報：必須已導向 battle-pause-shell.html，且原頁面初始化完成、焦點落在 #start，並可讀取 B10 原生階段元素。</p></section>
+<section class="card"><h2>A／B QA 資料（唯讀觀察）</h2><div class="row"><button id="reset-b" class="danger" disabled>透過 B 原頁面重置 B</button><button id="reset-a" class="danger" disabled>透過 A 原頁面重置 A</button><button id="read-again" disabled>重新讀取</button></div><div class="grid" style="margin-top:10px"><div class="metric"><h3>A 分頁</h3><pre id="data-a">—</pre></div><div class="metric"><h3>B 分頁</h3><pre id="data-b">—</pre></div></div><p class="small">只對 InfiniteCastlePlayerPreview177 的 settings／receipts object store 執行 readonly get。重置只點擊各分頁原有 reset-preview 按鈕，不由本測具直接寫入或刪除 IndexedDB。</p></section>
+<section class="card"><h2>操作及判定</h2><ol class="steps">
+<li>第一次點「建立 A」。測具在該次使用者點擊中寫入共同 seed 並只開 A 一個 opener helper。</li>
+<li>A helper 回報 pre-A，然後導向未修改 B10。等待 A 的 B10 原頁完成初始化；此時 pre-A 應等於 seed，post-A 也應等於 seed。只有此條件成立才啟用「建立 B」。</li>
+<li>第二次單獨點「建立 B」。B 從同一 opener 複製相同 seed，回報 pre-B 後導向未修改 B10。</li>
+<li>測具持續輪詢，直到 B 真正 B10 ready、pre-B 等於 seed，且 post-A／post-B 都已讀到、兩個 post ID 不同；不能因 helper 已回報或 post 暫時仍等於 seed 就提前結束。若超時，保留紀錄並判為未完成。</li>
+<li>確認 pre-A = pre-B = seed，而 post-A ≠ post-B。檢查 A、B 的 ID 不因各自刷新而改變；刷新不恢復進行中的戰鬥。</li>
+<li>在 A、B 分別建立不同視覺設定與 QA 收據。唯讀檢查兩組鍵互不相同、資料互不混讀。</li>
+<li>只透過 B 原頁面的重置按鈕清除 B，確認 A 的資料保留；再重建 B 資料，透過 A 原頁面重置 A，確認 B 保留。</li>
+</ol></section>
+<section class="card"><h2>執行紀錄</h2><pre id="log" aria-live="polite"></pre></section>
+</main>
+<script>
+(()=>{
+ const TAB_KEY='infiniteCastlePlayerPreview177TabId', DB_NAME='InfiniteCastlePlayerPreview177';
+ const $=id=>document.getElementById(id), uid=()=>crypto.randomUUID();
+ const params=new URLSearchParams(location.search), child=params.get('b10Child')==='1';
+ const validTarget=value=>{const u=new URL(value,location.href);return u.origin===location.origin&&/\/game\/qa\/battle-pause-shell\.html$/.test(u.pathname)&&u.searchParams.get('v')==='021771';};
+ if(child){
+   $('child').hidden=false;const run=params.get('run'),role=params.get('role'),target=params.get('target');let copied=null;
+   try{copied=sessionStorage.getItem(TAB_KEY);}catch(e){$('child-status').textContent='讀取 sessionStorage 失敗：'+e.message;return;}
+   if(!window.opener||window.opener.closed){$('child-status').textContent='opener 不存在，停止。';return;}
+   window.opener.postMessage({type:'b10-two-click-pre',run,role,tabId:copied},location.origin);
+   try{if(!validTarget(target))throw new Error('target 必須是同源且 v=021771 的 B10 原頁面');location.replace(new URL(target,location.href).href);}catch(e){$('child-status').textContent='導向失敗：'+e.message;}
+   return;
+ }
+ $('controller').hidden=false;$('target').value=new URL('./battle-pause-shell.html?v=021771',location.href).href;
+ let run=null,seed=null,A=null,B=null,pre={A:null,B:null},post={A:null,B:null},pollA=null,pollB=null,started={A:false,B:false},ready={A:false,B:false};const logRows=[];
+ const log=(message,extra={})=>{logRows.push({at:new Date().toISOString(),message,...extra});$('log').textContent=logRows.map(x=>JSON.stringify(x)).join('\n');};
+ const show=(id,value,cls='v')=>{$(id).textContent=value??'—';$(id).className=cls;};
+ const status=(msg,cls='note')=>{$('status').textContent=msg;$('status').className=cls;};
+ function update(){show('pre-a',pre.A||'等待 A');show('pre-b',pre.B||'尚未建立 B');show('post-a',post.A||'等待 A');show('post-b',post.B||'尚未建立 B');show('ready-a',ready.A?'是':'否',ready.A?'v ok':'v warn');show('ready-b',ready.B?'是':'否',ready.B?'v ok':'v warn');const ok=pre.A===seed&&pre.B===seed&&ready.A&&ready.B&&post.A&&post.B&&post.A!==post.B;show('collision',ok?'通過：pre 相同、兩個真 B10 ready、post 已分離':'等待／未通過',ok?'v ok':'v warn');return ok;}
+ function getPost(w){try{return w&&!w.closed?w.sessionStorage.getItem(TAB_KEY):null;}catch(e){return 'ERROR:'+e.message;}}
+ function isB10Ready(w){try{return !!(w&&!w.closed&&w.location.origin===location.origin&&/\/game\/qa\/battle-pause-shell\.html$/.test(w.location.pathname)&&w.document.getElementById('app')&&w.document.getElementById('phase')&&w.document.getElementById('start')&&w.document.activeElement?.id==='start'&&w.document.getElementById('save-status'));}catch{return false;}}
+ function receive(e){if(e.origin!==location.origin||!e.data||e.data.type!=='b10-two-click-pre'||e.data.run!==run)return;const role=e.data.role;if(!['A','B'].includes(role))return;pre[role]=e.data.tabId;log('helper pre-B10 ID received',{role,tabId:e.data.tabId});update();}
+ addEventListener('message',receive);
+ async function poll(role){const w=role==='A'?A:B;if(!w||w.closed)return;const rdy=isB10Ready(w);if(rdy){ready[role]=true;post[role]=getPost(w);log('B10 real page ready',{role,phase:w.document.getElementById('phase').textContent,activeElement:w.document.activeElement.id,postId:post[role]});}else{logRows.length&&null;}update();}
+ function stopPoll(role){const k=role==='A'?'pollA':'pollB';if($('x')){}if(role==='A'&&pollA){clearInterval(pollA);pollA=null;}if(role==='B'&&pollB){clearInterval(pollB);pollB=null;}}
+ function failTimeout(role){status(role+' 等待真正 B10 初始化逾時。沒有因 helper 回報而提前判定；請查看紀錄及視窗狀態。','bad');log('B10 initialization timeout',{role,pre,post,ready});stopPoll(role);}
+ function buildHelper(role){const u=new URL(location.href);u.searchParams.set('b10Child','1');u.searchParams.set('run',run);u.searchParams.set('role',role);u.searchParams.set('target',$('target').value.trim());return u.href;}
+ function resetPairUI(){for(const id of ['create-a','create-b','read-data','read-again','reset-a','reset-b'])$(id).disabled=true;}
+ $('create-a').addEventListener('click',()=>{
+   if(A&&!A.closed||B&&!B.closed){status('請先關閉上一輪 A／B。','warn');return;}
+   try{if(!validTarget($('target').value.trim()))throw new Error('只允許同源 /game/qa/battle-pause-shell.html?v=021771');}catch(e){status(e.message,'bad');return;}
+   run=uid();seed=uid();pre={A:null,B:null};post={A:null,B:null};ready={A:false,B:false};logRows.length=0;$('log').textContent='';
+   try{sessionStorage.setItem(TAB_KEY,seed);}catch(e){status('opener sessionStorage 無法設定：'+e.message,'bad');return;}
+   show('seed',seed);update();
+   A=window.open(buildHelper('A'),'B10_copy_collision_A_'+run);
+   if(!A){status('Chrome 封鎖 A popup。請在隔離 Pages 允許此測具開啟 A，再重新點擊。','bad');log('popup blocked',{role:'A'});return;}
+   started.A=true;status('A 已開啟。等待 helper pre-A 與真正 B10 初始化；尚未開啟 B。');log('created A only in first user gesture',{seed});
+   let tries=0;pollA=setInterval(async()=>{await poll('A');tries++;if(ready.A&&pre.A===seed&&post.A===seed){stopPoll('A');$('create-b').disabled=false;status('A 已真正初始化，且 ID 仍為 seed。現在請第二次單獨點擊「建立 B」。','ok');log('A ready gate passed',{preA:pre.A,postA:post.A});}else if(tries>=150)failTimeout('A');},100);
+ });
+ $('create-b').addEventListener('click',()=>{
+   if(!ready.A||pre.A!==seed||post.A!==seed){status('A 尚未通過 ready gate，拒絕建立 B。','bad');return;}
+   if(B&&!B.closed){status('B 已存在；請關閉 pair 後重跑。','warn');return;}
+   B=window.open(buildHelper('B'),'B10_copy_collision_B_'+run);
+   if(!B){status('Chrome 封鎖 B popup。A 保持開啟；請確認此隔離頁允許此測具開啟第二個視窗，再重新點「建立 B」。','bad');log('popup blocked',{role:'B',A:!!A&&!A.closed,B:false});return;}
+   started.B=true;status('B 已開啟。持續等待 B 真 B10 初始化並完成 ID 分離；不會只因 helper 回報就停止。');log('created B in second distinct user gesture',{seed,preA:pre.A,postA:post.A});
+   let tries=0;pollB=setInterval(async()=>{await poll('A');await poll('B');tries++;const ok=update();if(ready.B&&pre.B===seed&&ready.A&&post.A===seed&&post.B&&post.B!==seed&&post.B!==post.A){stopPoll('B');$('read-data').disabled=false;$('read-again').disabled=false;$('reset-a').disabled=false;$('reset-b').disabled=false;status('通過：A/B pre ID 相同；A、B 真 B10 均 ready；post ID 已不同。','ok');log('collision check passed',{pre,post,seed,ready});}else if(tries>=200)failTimeout('B');},100);
+ });
+ async function readKeys(id){if(!id)return {error:'B10 tab ID 尚未取得'};if(typeof indexedDB.databases==='function'){const dbs=await indexedDB.databases();if(!dbs.some(x=>x.name===DB_NAME))return {error:'QA IndexedDB 尚未建立'};}const db=await new Promise((resolve,reject)=>{const q=indexedDB.open(DB_NAME);q.onupgradeneeded=()=>{q.transaction.abort();reject(new Error('拒絕建立資料庫；請先載入 B10 頁面'));};q.onsuccess=()=>resolve(q.result);q.onerror=()=>reject(q.error||new Error('IndexedDB open failed'));});try{return await new Promise((resolve,reject)=>{const t=db.transaction(['settings','receipts'],'readonly'),s=t.objectStore('settings').get(id+':visual'),r=t.objectStore('receipts').get(id+':last');let visual=null,receipt=null;s.onsuccess=()=>visual=s.result??null;r.onsuccess=()=>receipt=r.result??null;t.oncomplete=()=>resolve({tabId:id,visual,receipt});t.onerror=()=>reject(t.error||new Error('readonly transaction failed'));});}finally{db.close();}}
+ async function readBoth(){try{const [a,b]=await Promise.all([readKeys(post.A),readKeys(post.B)]);$('data-a').textContent=JSON.stringify(a,null,2);$('data-b').textContent=JSON.stringify(b,null,2);log('readonly A/B QA snapshot',{A:a,B:b});return {A:a,B:b};}catch(e){status('唯讀讀取失敗：'+e.message,'bad');log('readonly read error',{error:e.message});}}
+ async function reset(role){const w=role==='A'?A:B;if(!w||w.closed){status(role+' 視窗不存在或已關閉。','bad');return;}try{const btn=w.document.getElementById('reset-preview');if(!btn)throw new Error('找不到 B10 原頁 reset-preview 按鈕');btn.click();log('clicked original B10 reset button',{role});await new Promise(r=>setTimeout(r,350));await readBoth();}catch(e){status(role+' 重置觸發失敗：'+e.message,'bad');log('reset trigger failed',{role,error:e.message});}}
+ $('read-data').addEventListener('click',readBoth);$('read-again').addEventListener('click',readBoth);$('reset-a').addEventListener('click',()=>reset('A'));$('reset-b').addEventListener('click',()=>reset('B'));
+ $('close-pair').addEventListener('click',()=>{stopPoll('A');stopPoll('B');for(const w of [A,B])try{if(w&&!w.closed)w.close();}catch{}A=B=null;started={A:false,B:false};ready={A:false,B:false};pre={A:null,B:null};post={A:null,B:null};resetPairUI();$('create-a').disabled=false;status('視窗已關閉。可開始新一輪。');log('closed A/B windows');});
+})();
+</script>
+</body></html>
