@@ -16,9 +16,9 @@ jobs:
         run: |
           set -euo pipefail
           mkdir out
-          echo '2bf74e11df42c9eb94b48acc04fd3eba5284926c9af11b7849a67df2a75b0ce7  candidates/v0.2.179/candidate.zip' | sha256sum -c -
+          echo '9c3f8c1b53964c993277822da8dc5fd0aa832922b82b6cad658b6391884dce42  candidates/v0.2.179/candidate.zip' | sha256sum -c -
           unzip -q candidates/v0.2.179/candidate.zip -d runtime
-          (cd runtime && git init -q && git add -f . && git write-tree | tee ../out/tree && grep -Fx 3663aa74f710fe7b0ddf33971198621929459eb9 ../out/tree)
+          (cd runtime && git init -q && git add -f . && git write-tree | tee ../out/tree && grep -Fx 1956ba8752112d6e0062cd821ddc3c25438ad2ed ../out/tree)
           if ! fc-list :lang=zh-tw | grep -q .; then
             sudo apt-get -qq update
             sudo apt-get install -y fonts-noto-cjk
