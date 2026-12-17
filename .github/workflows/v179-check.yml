@@ -1,0 +1,128 @@
+name: V179 live speed Chrome verification
+on:
+  push:
+    branches: ['qa/v179-speed-3663aa7']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check fixed archive and measure 360px in Chrome
+        run: |
+          set -euo pipefail
+          mkdir out
+          echo '2bf74e11df42c9eb94b48acc04fd3eba5284926c9af11b7849a67df2a75b0ce7  candidates/v0.2.179/candidate.zip' | sha256sum -c -
+          unzip -q candidates/v0.2.179/candidate.zip -d runtime
+          (cd runtime && git init -q && git add -f . && git write-tree | tee ../out/tree && grep -Fx 3663aa74f710fe7b0ddf33971198621929459eb9 ../out/tree)
+          if ! fc-list :lang=zh-tw | grep -q .; then
+            sudo apt-get -qq update
+            sudo apt-get install -y fonts-noto-cjk
+          fi
+          fc-match 'sans-serif:lang=zh-tw'
+          fc-list :lang=zh-tw > out/fonts.txt
+          test -s out/fonts.txt
+          export CHROME="$(command -v google-chrome)"
+          "$CHROME" --version
+          npm install --no-audit --no-fund --ignore-scripts --no-save playwright-core@1.55.0
+          cat > check.cjs <<'JS'
+          const {chromium}=require('playwright-core'), assert=require('node:assert/strict');
+          const url='http://127.0.0.1:8178/game/qa/battle-pause-shell.html?ui=021790';
+          async function run(browser,id) {
+           const ctx=await browser.newContext({viewport:{width:360,height:780},deviceScaleFactor:1});
+           const p=await ctx.newPage(),errors=[];
+           p.on('pageerror',e=>errors.push(e.message));
+           p.on('response',r=>{if(r.status()>=400)errors.push(r.url())});
+           await p.goto(url);
+           await p.waitForFunction(()=>document.activeElement.id==='start');
+           const speed=p.locator('#battle-speed'),time=p.locator('.progress-grid .metric-value').last();
+           const label=async v=>assert.equal(await speed.innerText(),'倍速 '+v+'×');
+           const shot=async n=>p.screenshot({path:'out/'+id+'-'+n+'.png',fullPage:true});
+           const start=async()=>{
+            const now=Date.now();await p.click('#start');
+            assert.equal(await speed.isVisible(),false);
+            await p.waitForFunction(()=>document.querySelector('#phase').textContent==='戰鬥中');
+            console.log(id,'countdown ms',Date.now()-now);
+            assert.ok(Date.now()-now>=2900);
+            await label(1);assert.ok(await speed.isEnabled());
+           };
+           await start();
+           const begin=Date.now();
+           const size=await speed.boundingBox();assert.ok(size.height>=44&&size.width>=44);
+           assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),360);
+           if(id==='manual'){
+            await speed.click();await label(2);
+            await speed.press('Enter');await label(3);
+            await speed.press('Space');await label(1);
+            await speed.press('Enter');await label(2);
+            await speed.press('Tab');assert.equal(await p.evaluate(()=>document.activeElement.id),'pause');
+            await p.keyboard.press('Shift+Tab');assert.equal(await p.evaluate(()=>document.activeElement.id),'battle-speed');
+            await shot('controls');
+            await p.click('#pause');assert.ok(await speed.isDisabled());
+            const paused=await time.innerText();await p.waitForTimeout(1100);assert.equal(await time.innerText(),paused);
+            await p.click('#request-exit');await p.click('#cancel-exit');await p.click('#continue');
+            await label(2);await speed.click();await label(3);
+            await p.waitForTimeout(6200);
+            await p.click('#pause');await p.click('#request-exit');await p.click('#confirm-exit');
+           }else{
+            for(let i=1;i<id;i++)await speed.click();
+            await label(id);
+           }
+           await p.waitForFunction(()=>document.querySelector('#save-status').textContent.includes('結算已保存'),null,{timeout:75000});
+           assert.ok(await speed.isDisabled());
+           const duration=Date.now()-begin;
+           const receipt=async()=>p.evaluate(async()=>{
+            const req=q=>new Promise((resolve,reject)=>{q.onsuccess=()=>resolve(q.result);q.onerror=()=>reject(q.error)});
+            const db=await req(indexedDB.open('InfiniteCastlePlayerPreview177'));
+            const store=db.transaction('receipts','readonly').objectStore('receipts');
+            const r=await req(store.get(sessionStorage.getItem('infiniteCastlePlayerPreview177TabId')+':last'));db.close();return r;
+           });
+           const r=await receipt();console.log(id,'elapsed ms',duration,JSON.stringify(r));
+           assert.equal(r.productionSaveTouched,false);
+           assert.equal(r.outcome,id==='manual'?'loss':'win');
+           if(id==='manual')assert.ok(r.killed>0);
+           else{assert.equal(r.killed,10);assert.equal(r.gameTimeMs,35000)}
+           const k=String(r.killed*10),c=id==='manual'?'0':'15';
+           assert.deepEqual(r.rewards,{kill:k,clear:c,first:'0'});
+           const s=p.locator('#result summary');await s.press('Enter');
+           await p.getByText('折疊戰鬥結算詳情').waitFor();
+           assert.deepEqual(await p.locator('#result dd').allTextContents(),[k,c,'0',String(+k + +c),'未提供']);
+           await s.press('Tab');await p.keyboard.press('Shift+Tab');
+           assert.ok(await s.evaluate(e=>document.activeElement===e));
+           await shot('result');assert.deepEqual(await receipt(),r);
+           if(id==='manual'){
+            await p.click('#result button');await start();
+            await p.reload();await p.waitForFunction(()=>document.activeElement.id==='start');
+            assert.deepEqual(await receipt(),r);assert.equal(await speed.isVisible(),false);
+           }
+           await p.click('details.panel summary');await p.click('#reset-preview');
+           await p.waitForFunction(()=>document.querySelector('#save-status').textContent.includes('已清除'));
+           assert.equal(await receipt(),undefined);assert.deepEqual(errors,[]);
+           await ctx.close();return {duration,r};
+          }
+          (async()=>{
+           const browser=await chromium.launch({executablePath:process.env.CHROME});
+           try{
+            console.log('Chrome',browser.version());
+            const results=await Promise.allSettled([1,2,3,'manual'].map(id=>run(browser,id)));
+            for(const r of results)if(r.status==='rejected')console.error(r.reason);
+            assert.ok(results.every(r=>r.status==='fulfilled'));
+            const [a,b,c]=results.map(r=>r.value);
+            assert.deepEqual(a.r,b.r);assert.deepEqual(b.r,c.r);
+            assert.ok(a.duration>b.duration&&b.duration>c.duration);
+            console.log('PASS');
+           }finally{await browser.close()}
+          })().catch(e=>{console.error(e);process.exitCode=1});
+          JS
+          python3 -m http.server 8178 --bind 127.0.0.1 --directory runtime > out/http.log 2>&1 &
+          trap 'kill $!' EXIT
+          node check.cjs 2>&1 | tee out/results.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v179-live-speed
+          path: out/
